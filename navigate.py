@@ -27,7 +27,7 @@ import numpy as np
 import config as C
 import display
 import profiles
-from action import ActionController
+from action import ActionController, PositionHolder
 from display import draw_scene, select_goals
 from hardware import Arduino, Camera, currents
 from path import advance_segment, carrot_point, segment_geometry
@@ -59,6 +59,13 @@ def grab(cam):
     res = track(to_gray(frame), t)
     return frame, t, res, (time.perf_counter() - t0) * 1000.0
 
+def send_vec(ard, vec, cap):
+    m = float(np.linalg.norm(vec))
+    if m < 1e-6:
+        currents(ard, [0, 0], 0)
+        return
+    d = vec / m
+    currents(ard, d, min(m, axis_limit(d, cap)))
 
 def base_row(res, mode, upp, tracker_ms, loop_ms, phase=''):
     row = dict(mode=mode, phase=phase, um_per_px=upp, tracker_ms=round(tracker_ms, 3), loop_ms=round(loop_ms, 2))
@@ -258,6 +265,9 @@ def run_approach(cam, ard, exp, profile, scale, raw_goals, win, resume=False):
         currents(ard, HOLD['direction'], HOLD['magnitude'])
         rec.event(f"holding duty {HOLD['magnitude']:.4f} during reconfigure")
         print(f"[hold] keeping the last duty ({HOLD['magnitude']:.4f}) while you reconfigure")
+    elif status == 'reached':
+        HOLD['pos'] = bot_pos.copy()          # duty is KEPT; main() hands it to a PositionHolder
+        rec.event(f"goal reached, keeping duty {HOLD['magnitude']:.4f}")
     else:
         motors_off(ard)
         HOLD['magnitude'] = 0.0
@@ -268,7 +278,7 @@ def run_approach(cam, ard, exp, profile, scale, raw_goals, win, resume=False):
 
 
 # ----------------------------------------------------------------- ACTION mode (pull the cell along a fixed direction)
-def select_direction(win, cam):
+def select_direction(win, cam, tick=None):
     """Click ONE point: the cell is pulled from the robot towards it. ENTER confirms, Q cancels.
     Returns unit vector in IMAGE coordinates (y down) or None."""
     pt = {'p': None}
@@ -281,6 +291,8 @@ def select_direction(win, cam):
     u = None
     while True:
         frame, t, res, _ = grab(cam)
+        if tick is not None:
+            tick(res)
         img = frame.copy()
         if res is not None:
             cv2.polylines(img, [res['contour']], True, (0, 255, 0), 1)
@@ -302,31 +314,45 @@ def select_direction(win, cam):
     return u
 
 
-def run_action(cam, ard, exp, profile, scale, win):
+def run_action(cam, ard, exp, profile, scale, win, holder=None):
     """Locked mode: no magnification / tracker changes. Returns status 'done' | 'aborted' | 'cancelled'."""
     upp = scale.um_per_px
     p = profile['action']
     trk = get_tracker()
-    u_img = select_direction(win, cam)
+
+    def tick(res):
+        if holder is None or res is None:
+            return
+        now = time.perf_counter()
+        dt = max(now - tick.t, 1e-3)
+        tick.t = now
+        send_vec(ard, holder.step(res['center'], dt), holder.cap)
+    tick.t = time.perf_counter()
+
+    u_img = select_direction(win, cam, tick)
     if u_img is None:
         return 'cancelled'
-    u_coil = np.array([u_img[0], -u_img[1]])              # coil axes: y is up
-
+    u_coil = np.array([u_img[0], -u_img[1]])
+    n_img = np.array([-u_img[1], u_img[0]])
+    n_coil = np.array([n_img[0], -n_img[1]])
     u_max = p['max_pwm'] / max(abs(u_coil[0]), abs(u_coil[1]))
 
-    # start point = average of a few detections (less noise than a single frame)
     pts, frame = [], None
     t0 = time.perf_counter()
     while len(pts) < 8 and time.perf_counter() - t0 < 3.0:
         frame, t, res, _ = grab(cam)
+        tick(res)                                   # keep holding while averaging
         if res is not None:
             pts.append(res['center'])
     if len(pts) < 8:
         print('Robot not found - cannot start action')
+        motors_off(ard)
         return 'aborted'
     pos0 = np.mean(pts, axis=0)
 
-    ctl = ActionController(p, upp)
+    v0 = holder.vec if holder is not None else np.zeros(2)
+    ctl = ActionController(p, upp, u0_along=float(v0 @ u_coil), u0_lat=float(v0 @ n_coil))
+
     run_dir, rec = start_run(exp, 'action', profile, scale,
                              dict(pull_dir_img=u_img, start_px=pos0, planned_duration_s=ctl.ref.T))
     cv2.imwrite(os.path.join(run_dir, 'start_frame.png'), frame)
@@ -362,28 +388,25 @@ def run_action(cam, ard, exp, profile, scale, win):
                     break
                 hud = ['ROBOT NOT FOUND - motors off, reference paused']
             else:
-                s_meas = float(np.dot(res['center'] - pos0, u_img)) * upp           # um along the pull direction
-                out = ctl.step(s_meas, dt, u_max) 
-                direction = out['sign'] * u_coil
-                currents(ard, direction, out['pwm'])
+                d = res['center'] - pos0
+                s_meas = float(np.dot(d, u_img)) * upp
+                d_meas = float(np.dot(d, n_img)) * upp            # signed distance from the pull line
+                out = ctl.step(s_meas, d_meas, dt, u_max)
+                vec = out['u_along'] * u_coil + out['u_lat'] * n_coil
+                send_vec(ard, vec, p['max_pwm'])
+                mag = float(np.linalg.norm(vec))
+                direction = vec / mag if mag > 1e-6 else np.zeros(2)
 
                 v_along = float(np.dot(res['vel_um_s'], u_img))
                 row = base_row(res, 'action', upp, trk_ms, loop_ms, out['phase'])
                 row.update(target_speed_um_s=out['v_ref'], speed_along_um_s=v_along, filtered_speed_um_s=v_along,
-                           error_v=out['v_ref'] - v_along, P=out['P'], I=out['I'], M=out['P'] + out['I'], pwm=out['pwm'],
+                           error_v=out['v_ref'] - v_along, P=out['P'], I=out['I'], M=out['P'] + out['I'], pwm=mag,
                            dir_x=direction[0], dir_y=direction[1], s_ref_um=out['s_ref'], s_meas_um=s_meas,
-                           e_pos_um=out['e'])
-                row.update(duty_columns(duties_from_vector(direction, out['pwm'])))
-                rec.log(frame, t=t, **row)                                          # RAW frame
+                           e_pos_um=out['e'], lat_um=out['lat_um'], P_lat=out['P_lat'], I_lat=out['I_lat'])
+                row.update(duty_columns(duties_from_vector(direction, mag)))
+                rec.log(frame, t=t, **row)
                 trail.append(res['center'].copy())
-
-                if time.perf_counter() - last_print > 0.25:
-                    last_print = time.perf_counter()
-                    print(f"t={ctl.t_total:5.2f} {out['phase']:<14} s_ref={out['s_ref']:7.1f} s={s_meas:7.1f} um "
-                          f"e={out['e']:6.1f} v={v_along:6.1f} um/s pwm={out['pwm']:.4f}")
-                hud = [f"ACTION {out['phase']}   t {ctl.t_ref:.1f}/{ctl.ref.T:.1f} s   [Q] stop (tracker keys locked)",
-                       f"s_ref {out['s_ref']:.0f}  s {s_meas:.0f}  err {out['e']:+.1f} um   speed {v_along:.0f} (ref {out['v_ref']:.0f}) um/s",
-                       f"PWM {out['pwm']:.4f}  P {out['P']:+.3f} I {out['I']:+.3f} (PWM)   rec backlog {rec.backlog}"]
+                # print / hud: use mag instead of out['pwm'] and add f"lat {out['lat_um']:+.1f} um" to a HUD line
                 if out['done']:
                     rec.event('action done')
                     status = 'done'
@@ -423,18 +446,22 @@ MENU_LINES = ["MENU   [P] approach   [A] action   [G] new goals   [R] robot / ma
               "[F] reload profile   [Q] quit"]
 
 
-def menu(cam, win, goals, scale, profile, note=''):
+def menu(cam, win, goals, scale, profile, note='', holder=None, ard=None):
+    t_prev = time.perf_counter()
     while True:
         frame, t, res, _ = grab(cam)
-        trk = get_tracker()
-        pos = res['center'] if res is not None else trk.pos
-        hud = MENU_LINES + [f"{scale.key}x = {scale.um_per_px:.3f} um/px | fluid {profile['fluid']} | "
-                            f"{'robot OK' if res is not None else 'ROBOT NOT FOUND'}", note]
-        cv2.imshow(win, draw_scene(frame, pos, trk.R, goals if goals is not None and len(goals) else None,
-                                   dict(hud=hud, lost=res is None), trk.last_contour))
-        k = cv2.waitKey(1) & 0xFF
-        if k != 255 and chr(k).lower() in 'pagrfq':
-            return chr(k).lower()
+        now = time.perf_counter(); dt = max(now - t_prev, 1e-3); t_prev = now
+        if holder is not None and res is not None:
+            send_vec(ard, holder.step(res['center'], dt), holder.cap)
+            trk = get_tracker()
+            pos = res['center'] if res is not None else trk.pos
+            hud = MENU_LINES + [f"{scale.key}x = {scale.um_per_px:.3f} um/px | fluid {profile['fluid']} | "
+                                f"{'robot OK' if res is not None else 'ROBOT NOT FOUND'}", note]
+            cv2.imshow(win, draw_scene(frame, pos, trk.R, goals if goals is not None and len(goals) else None,
+                                    dict(hud=hud, lost=res is None), trk.last_contour))
+            k = cv2.waitKey(1) & 0xFF
+            if k != 255 and chr(k).lower() in 'pagrfq':
+                return chr(k).lower()
 
 
 def reconfigure(cam, scale, tcfg, profile, ard=None, hold=False):
@@ -492,10 +519,14 @@ def main():
         note = ''
         choice = 'p' if len(goals) else None
         resume = False
+        holder = None
+
         while True:
             if choice is None:
-                choice = menu(cam, WIN, goals, scale, profile, note)
+                choice = menu(cam, WIN, goals, scale, profile, note, holder, ard)
             note = ''
+            if choice != 'a' and holder is not None:      # any other choice releases the hold
+                motors_off(ard); HOLD['magnitude'] = 0.0; holder = None
             if choice == 'q':
                 break
             elif choice == 'f':
@@ -519,6 +550,9 @@ def main():
                     if len(goals) == 0:
                         choice = None
                         continue
+
+                resume = False
+                holder = None
                 log, path_pts, status = run_approach(cam, ard, exp, profile, scale, goals, WIN, resume=resume)
                 resume = False
                 if len(log.get('t', [])):
@@ -538,9 +572,15 @@ def main():
                         HOLD['magnitude'] = 0.0
                         choice = None
                     continue
+
+                if status == 'reached':
+                    holder = PositionHolder(HOLD['pos'], HOLD['direction'] * HOLD['magnitude'],
+                                            scale.um_per_px, profile['action'])
                 note = f'approach {status}'
             elif choice == 'a':
-                status = run_action(cam, ard, exp, profile, scale, WIN)
+                status = run_action(cam, ard, exp, profile, scale, WIN, holder)
+                if status != 'cancelled':
+                    holder = None                          # run_action already switched the motors off
                 note = f'action {status}'
             choice = None
     finally:

@@ -47,21 +47,52 @@ class Reference:
         return float(self.s[i]), float(self.v[i]), self.names[i]
 
 
+class PositionHolder:
+    """PI position hold in px, output = duty vector in COIL frame (y up). Starts from the last duty."""
+    def __init__(self, target_px, u0_vec, upp, p):
+        self.target = np.array(target_px, float)
+        self.upp = upp
+        self.I = np.array(u0_vec, float)
+        self.Kp = p.get('hold_Kp_u', 0.01)
+        self.Ki = p.get('hold_Ki_u', 0.02)
+        self.rng = p.get('hold_range_um', 30.0)
+        self.cap = p.get('hold_max_pwm', 0.6)
+        self.vec = self.I.copy()
+
+    def step(self, pos_px, dt):
+        e = (self.target - np.asarray(pos_px, float)) * self.upp / self.rng
+        e = np.array([e[0], -e[1]])                       # image y down -> coil y up
+        n = np.linalg.norm(e)
+        if n > 1.0:
+            e = e / n
+        pre = self.I + self.Ki * e * dt
+        if np.max(np.abs(pre)) <= self.cap:               # anti-windup
+            self.I = pre
+        self.vec = np.clip(self.I + self.Kp * e, -self.cap, self.cap)
+        return self.vec
+
+
 class ActionController:
-    def __init__(self, p, upp):
+    def __init__(self, p, upp, u0_along=0.0, u0_lat=0.0):
         self.p, self.upp = p, upp
         self.ref = Reference(p)
         self.t_ref = 0.0
         self.t_total = 0.0
-        self.integral = 0.0
-        self.prev_u = 0.0            # signed, smoothed command (PWM units)
-        self.s_f = None              # filtered position
+        self.integral = float(u0_along)      # start from the hold duty -> no bump at the transition
+        self.prev_u = float(u0_along)
+        self.s_f = None
+        # lateral (cross-line) loop
+        self.i_lat = float(u0_lat)
+        self.prev_lat = float(u0_lat)
+        self.d_f = None
+        self.v_lat = 0.0
         self.done = False
 
-    def step(self, s_meas_um, dt, u_max):
+    def step(self, s_meas_um, d_meas_um, dt, u_max):
         p = self.p
-        # 1) low-pass the measured position (tau ~0.1-0.2 s)
         a = dt / (p.get('pos_filter_tau_s', 0.15) + dt)
+
+        # ---- along-line position filter
         self.s_f = s_meas_um if self.s_f is None else self.s_f + a * (s_meas_um - self.s_f)
 
         s_ref, v_ref, phase = self.ref.at(self.t_ref)
@@ -71,17 +102,15 @@ class ActionController:
             self.t_ref = min(self.t_ref + dt, self.ref.T)
         self.t_total += dt
 
-        # 2) signed PWM = integrator of the normalised position error (+ small P)
+        # ---- along-line PI (signed PWM)
         en = e / p['max_lag_um']
         P = p['Kp_u'] * en
         pre = self.integral + p['Ki_u'] * en * dt
         if abs(pre) <= u_max:                 # anti-windup
             self.integral = pre
         I = self.integral
-        v_cmd = v_ref                                # kept only so the return dict / logging still work
         u_target = float(np.clip(I + P, -u_max, u_max))
 
-        # 3) first-order smoothing, then SYMMETRIC slew limit
         b = dt / (p.get('pwm_tau_s', 0.2) + dt)
         u = self.prev_u + b * (u_target - self.prev_u)
         up, dn = p['pwm_slew_per_s'], p.get('pwm_slew_down_per_s', p['pwm_slew_per_s'])
@@ -89,16 +118,38 @@ class ActionController:
         u = float(np.clip(u, -u_max, u_max))
         self.prev_u = u
 
+        # ---- lateral PI(D): keep the robot ON the line (d = signed distance from the line, um)
+        if self.d_f is None:
+            self.d_f = d_meas_um
+        else:
+            d_old = self.d_f
+            self.d_f += a * (d_meas_um - self.d_f)
+            self.v_lat += a * ((self.d_f - d_old) / dt - self.v_lat)
+        L = p.get('max_lat_um', 30.0)
+        cap_l = p.get('max_lat_pwm', 0.4)
+        en_l = -self.d_f / L
+        P_l = p.get('Kp_lat', 0.004) * en_l
+        D_l = -p.get('Kd_lat', 0.0) * self.v_lat / max(p['speed_um_s'], 1.0)
+        pre_l = self.i_lat + p.get('Ki_lat', 0.03) * en_l * dt
+        if abs(pre_l) <= cap_l:
+            self.i_lat = pre_l
+        l_target = float(np.clip(self.i_lat + P_l + D_l, -cap_l, cap_l))
+        bl = dt / (p.get('pwm_tau_s', 0.2) + dt)
+        ul = self.prev_lat + bl * (l_target - self.prev_lat)
+        sl = p.get('lat_slew_per_s', 0.1)
+        ul = float(np.clip(ul, self.prev_lat - sl * dt, self.prev_lat + sl * dt))
+        self.prev_lat = ul
+
         finished = self.t_ref >= self.ref.T
         if finished and (abs(e) <= p['end_tol_um'] or self.t_total > self.ref.T + p['settle_timeout_s']):
             self.done = True
-        return dict(sign=1.0 if u >= 0 else -1.0, pwm=abs(u), v_cmd=v_cmd, v_ref=v_ref, s_ref=s_ref,
-                    e=e, P=P, I=I, phase=phase + ('(lag)' if lagging else ''),
-                    lagging=lagging, done=self.done)
+        return dict(u_along=u, u_lat=ul, sign=1.0 if u >= 0 else -1.0, pwm=abs(u), v_ref=v_ref, s_ref=s_ref,
+                    e=e, P=P, I=I, lat_um=self.d_f, P_lat=P_l, I_lat=self.i_lat,
+                    phase=phase + ('(lag)' if lagging else ''), lagging=lagging, done=self.done)
 
     def hold(self, dt=0.033):
-        """Robot not seen: decay the command gently instead of cutting it."""
         dn = self.p.get('pwm_slew_down_per_s', self.p['pwm_slew_per_s'])
-        step = dn * dt
-        self.prev_u = float(np.sign(self.prev_u) * max(abs(self.prev_u) - step, 0.0))
+        self.prev_u = float(np.sign(self.prev_u) * max(abs(self.prev_u) - dn * dt, 0.0))
+        self.prev_lat = float(np.sign(self.prev_lat) * max(abs(self.prev_lat) - dn * dt, 0.0))
         return self.prev_u
+

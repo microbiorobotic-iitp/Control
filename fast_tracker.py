@@ -107,15 +107,48 @@ class FastTracker:
     def _robot_contour(g, rect):
         x, y, w, h = [int(v) for v in rect]
         crop = g[y:y + h, x:x + w]
-        _, m = cv2.threshold(crop, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
-        m = cv2.morphologyEx(m, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3)))
+        lo, hi = np.percentile(crop, (2, 90))
+        m = ((crop < lo + 0.3 * (hi - lo)) * 255).astype(np.uint8)   # robot = darkest part only
+        m = cv2.morphologyEx(m, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5)))
         cs, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
-        if not cs:
+        c = max(cs, key=cv2.contourArea) if cs else None
+        if c is not None:
+            a, p = cv2.contourArea(c), cv2.arcLength(c, True)
+            if p > 0 and 4 * np.pi * a / p ** 2 >= 0.88:             # round enough: trust it
+                return c + np.array([[[x, y]]], dtype=c.dtype)
+        # not round (cell attached) -> robot is a disc: find it with a Hough circle inside the box
+        bl = cv2.GaussianBlur(crop, (5, 5), 0)
+        mr = min(w, h)
+        cc = cv2.HoughCircles(bl, cv2.HOUGH_GRADIENT, 1, mr, param1=100, param2=12,
+                            minRadius=int(0.25 * mr), maxRadius=int(0.75 * max(w, h)))
+        if cc is None:
+            return c + np.array([[[x, y]]], dtype=c.dtype) if c is not None else None
+        cx, cy, r = cc[0, 0]
+        poly = cv2.ellipse2Poly((int(round(cx + x)), int(round(cy + y))), (int(round(r)),) * 2, 0, 0, 360, 5)
+        return poly.reshape(-1, 1, 2).astype(np.int32)
+
+    def _disc_refine(self, cf, ref):
+        """cf: blob contour in full-frame coords. -> (center, rms, arc_fraction) or None."""
+        R = self.R
+        pts = cf.reshape(-1, 2).astype(np.float32)
+        x0, y0 = (pts.min(0) - 2).astype(int)
+        x1, y1 = (pts.max(0) + 3).astype(int)
+        m = np.zeros((y1 - y0, x1 - x0), np.uint8)
+        cv2.drawContours(m, [cf], -1, 255, -1, offset=(-int(x0), -int(y0)))
+        dt = cv2.distanceTransform(m, cv2.DIST_L2, 3)
+        ys, xs = np.nonzero(dt >= 0.8 * R)
+        if len(xs) == 0:
             return None
-        inside = [c for c in cs if (lambda b: b[0] > 0 and b[1] > 0 and b[0] + b[2] < w and b[1] + b[3] < h)
-                  (cv2.boundingRect(c))]
-        c = max(inside or cs, key=cv2.contourArea)
-        return c + np.array([[[x, y]]], dtype=c.dtype)
+        i = np.argmin((xs + x0 - ref[0]) ** 2 + (ys + y0 - ref[1]) ** 2)   # disc nearest the prediction
+        cen = np.array([xs[i] + x0, ys[i] + y0], float)
+        for _ in range(3):
+            inl = np.abs(np.linalg.norm(pts - cen, axis=1) - R) < 0.12 * R   # contact edge = outliers
+            if inl.sum() < 8:
+                return None
+            cen, rms = fit_circle_fixed_radius(pts[inl].astype(float), R, cen)
+        ang = np.arctan2(pts[inl, 1] - cen[1], pts[inl, 0] - cen[0])
+        arc = len(np.unique(np.floor((ang + np.pi) / (2 * np.pi) * 12).astype(int))) / 12.0
+        return cen, rms, arc
 
     def _estimate_bg(self, g, excluded, R):
         """Smooth local background, ignoring `excluded` pixels (normalised convolution at reduced size)."""
@@ -273,7 +306,7 @@ class FastTracker:
         Tc = self.T[y0:y1, x0:x1]
         m = cv2.compare(b, Tc, cv2.CMP_LT)
         tm.lap("threshold")
-        cs, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        cs, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
         tm.lap("contours")
         wh, ww = crop.shape
         A = self.A_ref
@@ -302,6 +335,16 @@ class FastTracker:
         tm.lap("select")
 
         if not frame_edge:
+            cf = c + np.array([[[x0, y0]]], dtype=c.dtype)
+            hull = cv2.contourArea(cv2.convexHull(c))
+            if a > 1.15 * A or (hull > 0 and a / hull < 0.95):          # merged / non-round blob
+                r = self._disc_refine(cf, ref)
+                if r is not None and r[1] < 0.08 * self.R and r[2] >= 0.4:
+                    cx, cy = r[0]
+                    poly = cv2.ellipse2Poly((int(round(cx)), int(round(cy))), (int(round(self.R)),) * 2, 0, 0, 360, 10)
+                    return dict(kind="full", contour=poly.reshape(-1, 1, 2).astype(np.int32),
+                                center=r[0], R=self.R), clipped
+
             # sub-pixel centre: darkness-weighted centroid inside the blob
             xa, ya, xb, yb = max(bx - 1, 0), max(by - 1, 0), min(bx + bw + 1, ww), min(by + bh + 1, wh)
             w = cv2.subtract(Tc[ya:yb, xa:xb], b[ya:yb, xa:xb])

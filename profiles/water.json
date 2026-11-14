@@ -18,6 +18,8 @@
     "pwm_slew_per_s": 0.1,
     "pwm_slew_down_per_s": 0.1,
     "k_hold_pwm_per_um": 0.0,
-    "abort_lost_s": 1.5
+    "abort_lost_s": 1.5,
+    "hold_Kp_u": 0.01, "hold_Ki_u": 0.02, "hold_range_um": 30, "hold_max_pwm": 0.6,
+"max_lat_um": 30, "Kp_lat": 0.004, "Ki_lat": 0.03, "Kd_lat": 0.0, "max_lat_pwm": 0.4, "lat_slew_per_s": 0.1
   }
 }
