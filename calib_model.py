@@ -151,25 +151,6 @@ def _ang(model, key, theta):
     return float(np.interp(theta, model['theta'], model[key], period=2 * np.pi))
 
 
-def restoring_drive(model, pos_img):
-    """Control-frame command that cancels the meniscus pull: radial, pointing away from home."""
-    v = (np.asarray(pos_img, float) - model['centre']) * FLIP   # outward direction, control frame
-    r = np.linalg.norm(v)
-    if r < 1e-6:
-        return np.zeros(2)
-    return np.interp(r, model['r_grid'], model['R_grid']) * v / r
-
-
-def motion_drive(model, u, v_target):
-    """PWM along u needed to overcome friction and move at v_target (px/s)."""
-    if np.linalg.norm(u) < 1e-9:
-        return 0.0
-    th = np.arctan2(u[1], u[0])
-    f, k = _ang(model, 'f', th), _ang(model, 'k', th)
-    excess = v_target / k if np.isfinite(k) and k > 0 else 0.0
-    return f + min(excess, C.MAX_EXCESS_PWM)
-
-
 def heading_correction(model, u):
     """Rotate command so the bot's actual heading matches the wanted one."""
     n = np.linalg.norm(u)

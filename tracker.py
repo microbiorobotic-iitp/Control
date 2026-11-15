@@ -253,6 +253,14 @@ class RobotTracker:
 
 
 # ----------------------------------------------------------------- interactive setup
+def _key(delay=1):
+    """One key from the cv2 window as a lowercase char, 'enter', or None (case/Caps-Lock insensitive)."""
+    k = cv2.waitKey(delay) & 0xFF
+    if k in (10, 13):
+        return "enter"
+    return chr(k).lower() if 32 <= k < 127 else None
+
+
 def _text(img, s, y=25, col=(0, 255, 255)):
     cv2.putText(img, s, (10, y), cv2.FONT_HERSHEY_SIMPLEX, 0.6, col, 2)
 
@@ -271,10 +279,10 @@ def setup_tracker(cam, win, learn_frames=30, max_speed=None, dark_margin=12.0):
             view = frame.copy()
             _text(view, "Live view | S: select robot | Q: quit")
             cv2.imshow(win, view)
-            k = cv2.waitKey(1) & 0xFF
-            if k == ord("q"):
+            k = _key()
+            if k == "q":
                 return None
-            if k == ord("s"):
+            if k == "s":
                 break
 
         rect = cv2.selectROI(win, frame, showCrosshair=False, fromCenter=False)
@@ -315,10 +323,10 @@ def setup_tracker(cam, win, learn_frames=30, max_speed=None, dark_margin=12.0):
             else:
                 _text(view, "NO ROBOT FOUND   N: re-select", col=(0, 0, 255))
             cv2.imshow(win, view)
-            k = cv2.waitKey(1) & 0xFF
-            if k in (ord("y"), 13):
+            k = _key()
+            if k in ("y", "enter"):
                 return tr
-            if k == ord("n"):
+            if k == "n":
                 break
-            if k == ord("q"):
+            if k == "q":
                 return None

@@ -1,0 +1,9 @@
+# core (existing scripts)
+numpy
+opencv-python
+pyfirmata2
+matplotlib
+# teleoperation layer (drive.py)
+pygame>=2.1        # Xbox / gamepad input (optional: keyboard and CLI work without it)
+# tests
+pytest

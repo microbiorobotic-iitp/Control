@@ -1,4 +1,9 @@
 video_exp/videos/
 __pycache__/
+*.pyc
 analysis/logs/
 experiments/
+logs/
+Experiments/
+*.pkl
+.pytest_cache/
