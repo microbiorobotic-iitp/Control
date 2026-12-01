@@ -49,20 +49,21 @@ class Reference:
 
 class ActionController:
     def __init__(self, p, upp):
-        self.p, self.upp = p, upp
+        self.p = p
         self.ref = Reference(p)
-        self.t_ref = 0.0
-        self.t_total = 0.0
-        self.integral = 0.0
-        self.prev_u = 0.0            # signed, smoothed command (PWM units)
-        self.s_f = None              # filtered position
+        self.t_ref = self.t_total = 0.0
+        self.u = 0.0                 # signed duty along the pull direction
+        self.s_f = None
+        self.v_f = 0.0
         self.done = False
 
     def step(self, s_meas_um, dt, u_max):
         p = self.p
-        # 1) low-pass the measured position (tau ~0.1-0.2 s)
-        a = dt / (p.get('pos_filter_tau_s', 0.15) + dt)
-        self.s_f = s_meas_um if self.s_f is None else self.s_f + a * (s_meas_um - self.s_f)
+        a = dt / (p.get('pos_filter_tau_s', 0.08) + dt)
+        s_old = self.s_f
+        self.s_f = s_meas_um if s_old is None else s_old + a * (s_meas_um - s_old)
+        if s_old is not None:                                   # optional damping term
+            self.v_f += a * ((self.s_f - s_old) / dt - self.v_f)
 
         s_ref, v_ref, phase = self.ref.at(self.t_ref)
         e = s_ref - self.s_f
@@ -71,34 +72,24 @@ class ActionController:
             self.t_ref = min(self.t_ref + dt, self.ref.T)
         self.t_total += dt
 
-        # 2) signed PWM = integrator of the normalised position error (+ small P)
-        en = e / p['max_lag_um']
-        P = p['Kp_u'] * en
-        pre = self.integral + p['Ki_u'] * en * dt
-        if abs(pre) <= u_max:                 # anti-windup
-            self.integral = pre
-        I = self.integral
-        v_cmd = v_ref                                # kept only so the return dict / logging still work
-        u_target = float(np.clip(I + P, -u_max, u_max))
+        # effective error: position error + (optional) speed error anticipation
+        e_eff = e + p.get('Tv_s', 0.0) * (v_ref - self.v_f)
+        x = float(np.clip(e_eff / p['band_um'], -1.0, 1.0))     # -1..1, 0 inside the dead zone
+        if abs(x) < p.get('deadzone', 0.1):
+            x = 0.0
 
-        # 3) first-order smoothing, then SYMMETRIC slew limit
-        b = dt / (p.get('pwm_tau_s', 0.2) + dt)
-        u = self.prev_u + b * (u_target - self.prev_u)
-        up, dn = p['pwm_slew_per_s'], p.get('pwm_slew_down_per_s', p['pwm_slew_per_s'])
-        u = float(np.clip(u, self.prev_u - dn * dt, self.prev_u + up * dt))
-        u = float(np.clip(u, -u_max, u_max))
-        self.prev_u = u
+        growing = (self.u * x >= 0.0)                           # |u| increases?
+        rate = p['ramp_up_per_s'] if growing else p['ramp_down_per_s']
+        self.u = float(np.clip(self.u + x * rate * dt, -u_max, u_max))
 
         finished = self.t_ref >= self.ref.T
         if finished and (abs(e) <= p['end_tol_um'] or self.t_total > self.ref.T + p['settle_timeout_s']):
             self.done = True
-        return dict(sign=1.0 if u >= 0 else -1.0, pwm=abs(u), v_cmd=v_cmd, v_ref=v_ref, s_ref=s_ref,
-                    e=e, P=P, I=I, phase=phase + ('(lag)' if lagging else ''),
+        return dict(sign=1.0 if self.u >= 0 else -1.0, pwm=abs(self.u), v_cmd=v_ref, v_ref=v_ref,
+                    s_ref=s_ref, e=e, P=0.0, I=self.u, phase=phase + ('(lag)' if lagging else ''),
                     lagging=lagging, done=self.done)
 
     def hold(self, dt=0.033):
-        """Robot not seen: decay the command gently instead of cutting it."""
-        dn = self.p.get('pwm_slew_down_per_s', self.p['pwm_slew_per_s'])
-        step = dn * dt
-        self.prev_u = float(np.sign(self.prev_u) * max(abs(self.prev_u) - step, 0.0))
-        return self.prev_u
+        self.u = float(np.sign(self.u) * max(abs(self.u) - self.p['ramp_down_per_s'] * dt, 0.0))
+        return self.u
+    

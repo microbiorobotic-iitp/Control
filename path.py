@@ -22,9 +22,13 @@ def segment_geometry(bot_pos, seg_start, seg_end):
 
 def carrot_point(path_pts, seg_idx, num_seg, seg_start, seg_end, u_seg, seg_len, proj):
     ahead = proj + C.LOOKAHEAD
-    if ahead >= seg_len and seg_idx + 1 < num_seg:
+    if seg_idx == num_seg - 1:
+        # LAST segment: carrot runs past the goal along the line, never clamped to it
+        return seg_start + ahead * u_seg
+    if ahead >= seg_len:
+        # intermediate corner: lookahead continues onto the next segment
         remaining = ahead - seg_len
         next_vec = path_pts[seg_idx + 2] - seg_end
         next_u = next_vec / np.linalg.norm(next_vec)
         return seg_end + remaining * next_u
-    return seg_start + min(ahead, seg_len) * u_seg
+    return seg_start + ahead * u_seg

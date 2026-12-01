@@ -31,7 +31,7 @@ from action import ActionController
 from display import draw_scene, select_goals
 from hardware import Arduino, Camera, currents
 from path import advance_segment, carrot_point, segment_geometry
-from control import VelocityPID, steering_direction, axis_limit
+from control import VelocityPID, DirectionSmoother, steering_direction, axis_limit
 from recording import DUTY_COLUMNS, Experiment, Recorder, duties_from_vector, duty_columns
 from storage import save_log
 from tracker_config import Cfg, Scale
@@ -48,7 +48,7 @@ COLUMNS = (['mode', 'phase', 'kind', 'um_per_px', 'x_px', 'y_px', 'x_um', 'y_um'
             'vx_um_s', 'vy_um_s', 'speed_um_s', 'vrawx_um_s', 'vrawy_um_s', 'drift',
             'target_speed_um_s', 'speed_along_um_s', 'filtered_speed_um_s', 'error_v', 'P', 'I', 'D', 'M', 'base',
             'pwm', 'dir_x', 'dir_y', 'cross_track_um', 'dist_goal_um', 'seg',
-            's_ref_um', 's_meas_um', 'e_pos_um', 'tracker_ms', 'loop_ms'] + DUTY_COLUMNS)
+            's_ref_um', 's_meas_um', 'e_pos_um', 's_ref_um', 's_meas_um', 'e_pos_um', 'lat_um', 'u_along', 'u_lat', 'tracker_ms', 'loop_ms', 'tracker_ms', 'loop_ms'] + DUTY_COLUMNS)
 
 
 # ----------------------------------------------------------------- small helpers
@@ -78,6 +78,21 @@ def motors_off(ard):
     except Exception:
         traceback.print_exc()
 
+class DirectionSmoother:
+    """Limits how fast the commanded direction (coil frame) can rotate."""
+    def __init__(self, max_rate_deg_s=30.0):
+        self.max = np.radians(max_rate_deg_s)
+        self.ang = None
+
+    def step(self, direction, dt):
+        if np.linalg.norm(direction) < 1e-6:
+            return direction
+        target = np.arctan2(direction[1], direction[0])
+        if self.ang is None:
+            self.ang = target
+        d = (target - self.ang + np.pi) % (2 * np.pi) - np.pi
+        self.ang += np.clip(d, -self.max * dt, self.max * dt)
+        return np.array([np.cos(self.ang), np.sin(self.ang)])
 
 def start_run(exp, mode, profile, scale, extra):
     """Make the run folder + recorder; also save a reference frame and the mask for later analysis."""
@@ -125,6 +140,7 @@ def run_approach(cam, ard, exp, profile, scale, raw_goals, win, resume=False):
     status = 'aborted'
     prev_mag = HOLD['magnitude'] if resume else 0.0
     pid = VelocityPID(profile['approach'], u0=prev_mag) 
+    dsm = DirectionSmoother(profile['approach'].get('max_turn_deg_s', 30.0))
     trail = deque(maxlen=300)
     last_print = 0.0
 
@@ -195,10 +211,10 @@ def run_approach(cam, ard, exp, profile, scale, raw_goals, win, resume=False):
                 forward_speed = np.dot(raw_velocity, u_seg)
 
                 direction, last_good_dir = steering_direction(vector_to_target, last_good_dir)
+                direction = dsm.step(direction, dt)
                 u_max = axis_limit(direction, C.MAX_PWM)
-                pid_out = pid.step(forward_speed, dist_to_waypoint, dist_final, dt, u_max)
-                slew = profile['approach']['pwm_slew_per_s']
-                magnitude = min(pid_out['magnitude'], u_max, prev_mag + slew * dt)
+                pid_out = pid.step(forward_speed, dist_final, dt, u_max)
+                magnitude = pid_out['magnitude']
                 prev_mag = magnitude
                 currents(ard, direction, magnitude)
                 HOLD['direction'], HOLD['magnitude'] = np.array(direction, float), float(magnitude)
@@ -311,7 +327,8 @@ def run_action(cam, ard, exp, profile, scale, win):
     if u_img is None:
         return 'cancelled'
     u_coil = np.array([u_img[0], -u_img[1]])              # coil axes: y is up
-
+    n_img = np.array([-u_img[1], u_img[0]])               # unit normal to the pull line (image frame)
+    n_coil = np.array([n_img[0], -n_img[1]])              # same vector in coil frame (y up)
     u_max = p['max_pwm'] / max(abs(u_coil[0]), abs(u_coil[1]))
 
     # start point = average of a few detections (less noise than a single frame)
@@ -362,18 +379,28 @@ def run_action(cam, ard, exp, profile, scale, win):
                     break
                 hud = ['ROBOT NOT FOUND - motors off, reference paused']
             else:
-                s_meas = float(np.dot(res['center'] - pos0, u_img)) * upp           # um along the pull direction
-                out = ctl.step(s_meas, dt, u_max) 
-                direction = out['sign'] * u_coil
-                currents(ard, direction, out['pwm'])
+                rel = res['center'] - pos0
+                s_meas = float(np.dot(rel, u_img)) * upp          # um along the pull direction
+                d_meas = float(np.dot(rel, n_img)) * upp          # um off the line (+ = on the n_img side)
+                out = ctl.step(s_meas, d_meas, dt, u_max)
+
+                # along-line drive + lateral correction, then cap the largest coil duty at max_pwm
+                vec = out['u_along'] * u_coil + out['u_lat'] * n_coil
+                peak = float(np.max(np.abs(vec)))
+                if peak > p['max_pwm']:
+                    vec *= p['max_pwm'] / peak
+                magnitude = float(np.linalg.norm(vec))
+                direction = vec / magnitude if magnitude > 1e-6 else np.zeros(2)
+                currents(ard, direction, magnitude)
 
                 v_along = float(np.dot(res['vel_um_s'], u_img))
                 row = base_row(res, 'action', upp, trk_ms, loop_ms, out['phase'])
                 row.update(target_speed_um_s=out['v_ref'], speed_along_um_s=v_along, filtered_speed_um_s=v_along,
-                           error_v=out['v_ref'] - v_along, P=out['P'], I=out['I'], M=out['P'] + out['I'], pwm=out['pwm'],
-                           dir_x=direction[0], dir_y=direction[1], s_ref_um=out['s_ref'], s_meas_um=s_meas,
-                           e_pos_um=out['e'])
-                row.update(duty_columns(duties_from_vector(direction, out['pwm'])))
+                           error_v=out['v_ref'] - v_along, P=out['P'], I=out['I'], M=out['P'] + out['I'],
+                           pwm=magnitude, dir_x=direction[0], dir_y=direction[1],
+                           s_ref_um=out['s_ref'], s_meas_um=s_meas, e_pos_um=out['e'],
+                           lat_um=out['lat_um'], u_along=out['u_along'], u_lat=out['u_lat'])
+                row.update(duty_columns(duties_from_vector(direction, magnitude)))
                 rec.log(frame, t=t, **row)                                          # RAW frame
                 trail.append(res['center'].copy())
 
