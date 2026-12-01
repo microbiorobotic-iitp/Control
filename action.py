@@ -49,6 +49,7 @@ class Reference:
 
 class PositionHolder:
     """PI position hold in px, output = duty vector in COIL frame (y up). Starts from the last duty."""
+    needs_robot = True
     def __init__(self, target_px, u0_vec, upp, p):
         self.target = np.array(target_px, float)
         self.upp = upp
@@ -71,6 +72,21 @@ class PositionHolder:
         self.vec = np.clip(self.I + self.Kp * e, -self.cap, self.cap)
         return self.vec
 
+class VectorSmoother:
+    """1st-order low-pass + max-rate limit on a 2-D duty vector (COIL frame)."""
+    def __init__(self, tau=0.25, max_rate=0.15, v0=None):
+        self.tau, self.max_rate = tau, max_rate
+        self.v = np.zeros(2) if v0 is None else np.array(v0, float)
+
+    def step(self, target, dt):
+        a = dt / (self.tau + dt)
+        d = a * (np.asarray(target, float) - self.v)
+        lim = self.max_rate * dt
+        n = np.linalg.norm(d)
+        if n > lim:
+            d *= lim / n
+        self.v = self.v + d
+        return self.v.copy()
 
 class ActionController:
     def __init__(self, p, upp, u0_along=0.0, u0_lat=0.0):
@@ -153,3 +169,13 @@ class ActionController:
         self.prev_lat = float(np.sign(self.prev_lat) * max(abs(self.prev_lat) - dn * dt, 0.0))
         return self.prev_u
 
+class ConstantHolder:
+    """Re-sends a fixed duty vector (COIL frame). Needs no robot position."""
+    needs_robot = False
+    def __init__(self, vec, cap=1.0):
+        self.vec = np.array(vec, float)
+        self.cap = cap
+    def step(self, pos_px, dt):
+        return self.vec
+
+    

@@ -27,7 +27,7 @@ import numpy as np
 import config as C
 import display
 import profiles
-from action import ActionController, PositionHolder
+from action import ActionController, PositionHolder, ConstantHolder, VectorSmoother
 from display import draw_scene, select_goals
 from hardware import Arduino, Camera, currents
 from path import advance_segment, carrot_point, segment_geometry
@@ -37,9 +37,10 @@ from storage import save_log
 from tracker_config import Cfg, Scale
 from tracker_setup import robot_geometry, setup_tracker
 from vision import get_tracker, set_tracker, to_gray, track
+from crosstrack import CrossTrackCompensator, LateralDamper
 
+HOLD = dict(direction=np.zeros(2), magnitude=0.0, lat=np.zeros(2)) # last duty sent in approach mode (kept during a reconfigure)
 WIN = 'Microrobot Control'
-HOLD = dict(direction=np.zeros(2), magnitude=0.0)    # last duty sent in approach mode (kept during a reconfigure)
 LOG_KEYS = ['t', 'x', 'y', 'target_speed', 'raw_speed', 'filtered_speed', 'error_v',
             'P_term', 'I_term', 'D_term', 'magnitude', 'cross_track', 'seg_idx', 'ff_x', 'ff_y', 'base', 'pwm_sent']
 
@@ -48,7 +49,7 @@ COLUMNS = (['mode', 'phase', 'kind', 'um_per_px', 'x_px', 'y_px', 'x_um', 'y_um'
             'vx_um_s', 'vy_um_s', 'speed_um_s', 'vrawx_um_s', 'vrawy_um_s', 'drift',
             'target_speed_um_s', 'speed_along_um_s', 'filtered_speed_um_s', 'error_v', 'P', 'I', 'D', 'M', 'base',
             'pwm', 'dir_x', 'dir_y', 'cross_track_um', 'dist_goal_um', 'seg',
-            's_ref_um', 's_meas_um', 'e_pos_um', 'tracker_ms', 'loop_ms'] + DUTY_COLUMNS)
+            's_ref_um', 's_meas_um', 'e_pos_um', 'tracker_ms', 'loop_ms', 'lat_x', 'lat_y', 'ct_true_um'] + DUTY_COLUMNS)
 
 
 # ----------------------------------------------------------------- small helpers
@@ -108,6 +109,87 @@ def wait_for_robot(cam, timeout=2.0):
             return frame, t, res, ms
     return None, None, None, None
 
+# Manual MODE
+def sync_hold(holder):
+    """Copy a ConstantHolder's duty into HOLD so run_approach(resume=True) / reconfigure(hold=True) continue from it."""
+    m = float(np.linalg.norm(holder.vec))
+    HOLD['magnitude'] = m
+    HOLD['direction'] = holder.vec / m if m > 1e-6 else np.zeros(2)
+    HOLD['lat'] = np.zeros(2)
+
+
+def run_manual(cam, ard, exp, profile, scale, win, holder=None):
+    """Ramp PWM along one direction (COIL frame, y up). No robot needed.
+    Keys: W/A/S/D direction | , . rotate | + ramp up | - ramp down | SPACE freeze ramp
+          ENTER or M = leave and HOLD the duty | Q = stop (motors off)
+    Returns (status, holder): 'hold' with a ConstantHolder, or 'stopped' with None."""
+    p = profile.get('manual', {})
+    ramp, cap = p.get('ramp_per_s', 0.005), p.get('max_pwm', 0.5)
+    rot = np.radians(p.get('rot_step_deg', 15))
+    upp = scale.um_per_px
+    trk = get_tracker()
+
+    if holder is not None and np.linalg.norm(holder.vec) > 1e-6:      # re-entering from a hold
+        mag = float(np.linalg.norm(holder.vec)); d = holder.vec / mag
+    else:
+        mag, d = 0.0, np.array(p.get('start_dir', [1.0, 0.0]), float)
+        d /= np.linalg.norm(d)
+    ramp_dir, status = 0, 'stopped'
+
+    run_dir, rec = start_run(exp, 'manual', profile, scale, dict(start_pwm=mag))
+    rec.event('manual start')
+    t_prev = t_loop = time.perf_counter()
+    while True:
+        try:
+            frame, t, res, trk_ms = grab(cam)
+            now = time.perf_counter()
+            dt = max(now - t_prev, 1e-3); t_prev = now
+            loop_ms = (now - t_loop) * 1000.0; t_loop = now
+
+            mag = float(np.clip(mag + ramp_dir * ramp * dt, 0.0, cap))
+            if ramp_dir > 0 and mag >= cap:
+                ramp_dir = 0
+            send_vec(ard, d * mag, cap)
+            HOLD['direction'], HOLD['magnitude'], HOLD['lat'] = d.copy(), mag, np.zeros(2)
+
+            row = base_row(res, 'manual', upp, trk_ms, loop_ms, 'manual')
+            row.update(pwm=mag, dir_x=d[0], dir_y=d[1])
+            row.update(duty_columns(duties_from_vector(d, mag)))
+            rec.log(frame, t=t, **row)
+
+            if C.VISUALIZE:
+                pos = res['center'] if res is not None else trk.pos
+                hud = [f"MANUAL  PWM {mag:.4f}/{cap:.2f}  dir ({d[0]:+.2f},{d[1]:+.2f})  ramp {('+' if ramp_dir > 0 else '-' if ramp_dir < 0 else 'off')} {ramp:.4f}/s",
+                       "[W/A/S/D] dir  [, .] rotate  [+/-] ramp  [SPACE] freeze  [ENTER/M] hold+menu  [Q] stop",
+                       f"{'robot OK' if res is not None else 'no robot (fine in manual)'}"]
+                cv2.imshow(win, draw_scene(frame, pos, trk.R, None,
+                                           dict(hud=hud, lost=res is None, img_dir=np.array([d[0], -d[1]])),
+                                           trk.last_contour))
+            k = cv2.waitKey(1) & 0xFF
+            if k == ord('q'):
+                rec.event('manual stopped'); break
+            elif k in (13, 10, ord('m')):
+                status = 'hold'; rec.event(f'manual -> hold {mag:.4f}'); break
+            elif k == ord('w'): d = np.array([0.0, 1.0])
+            elif k == ord('s'): d = np.array([0.0, -1.0])
+            elif k == ord('a'): d = np.array([-1.0, 0.0])
+            elif k == ord('d'): d = np.array([1.0, 0.0])
+            elif k in (ord(','), ord('.')):
+                th = rot if k == ord(',') else -rot
+                d = np.array([d[0]*np.cos(th) - d[1]*np.sin(th), d[0]*np.sin(th) + d[1]*np.cos(th)])
+            elif k in (ord('+'), ord('=')): ramp_dir = 1
+            elif k == ord('-'): ramp_dir = -1
+            elif k == ord(' '): ramp_dir = 0
+        except Exception:
+            traceback.print_exc(); rec.event('exception'); break
+
+    summary = rec.close()
+    print(f"[recording] {run_dir}: {summary['n_frames']} frames")
+    if status == 'hold':
+        return 'hold', ConstantHolder(d * mag, cap)
+    motors_off(ard); HOLD['magnitude'] = 0.0; HOLD['lat'] = np.zeros(2)
+    return 'stopped', None
+
 
 # ----------------------------------------------------------------- APPROACH mode (your PID, in px at the current mag)
 def run_approach(cam, ard, exp, profile, scale, raw_goals, win, resume=False):
@@ -124,21 +206,25 @@ def run_approach(cam, ard, exp, profile, scale, raw_goals, win, resume=False):
     path_pts = np.vstack([bot_pos, raw_goals])
     num_seg = len(path_pts) - 1
     final_goal = raw_goals[-1]
-    virtual_start = bot_pos.copy()
     seg_idx = 0
-    prev_bot_pos = bot_pos.copy()
-    last_good_dir = np.zeros(2)
+    seg_origin = bot_pos.copy()          # start of the CURRENT line (moves to the robot at every waypoint)
     log = {k: [] for k in LOG_KEYS}
     status = 'aborted'
     prev_mag = HOLD['magnitude'] if resume else 0.0
-    pid = VelocityPID(profile['approach'], u0=prev_mag) 
+    pid = VelocityPID(profile['approach'], u0=prev_mag)
+    ct = CrossTrackCompensator(profile['approach'], upp, b0=HOLD['lat'] if resume else None)
+    dmp = LateralDamper(profile['approach'], upp)
+    # low-pass + rate limit on the FINAL duty vector (coil frame): keeps the signal continuous
+    sm = VectorSmoother(tau=0.25, max_rate=profile['approach'].get('vec_slew_per_s', 0.15),
+                        v0=(HOLD['direction'] * HOLD['magnitude']) if resume else None)
     trail = deque(maxlen=300)
     last_print = 0.0
+    t_cam_prev = None                        # camera timestamp of the previous processed frame (None -> fallback dt)
 
     run_dir, rec = start_run(exp, 'approach', profile, scale, dict(goals_px=raw_goals, start_px=bot_pos))
     cv2.imwrite(os.path.join(run_dir, 'start_frame.png'), frame)
     rec.event('approach start')
-    t_start = t_prev = t_loop = time.perf_counter()
+    t_start = t_loop = time.perf_counter()
     trk.reset_clock()
 
     while True:
@@ -160,21 +246,25 @@ def run_approach(cam, ard, exp, profile, scale, raw_goals, win, resume=False):
                 if lost_for > C.LOST_TIMEOUT:
                     currents(ard, [0, 0], 0)
                     prev_mag = 0.0
+                    sm.v[:] = 0                                                      # drop the smoother state too
                     HOLD['magnitude'] = 0.0
                     pid = VelocityPID(profile['approach'], u0=prev_mag)              # drop the old integral state
-                t_prev = time.perf_counter()         # avoid a huge dt when it comes back
-                prev_bot_pos = bot_pos.copy()
+                    ct.release()
+                    dmp.reset()
+                t_cam_prev = None                    # avoid a huge dt when it comes back
                 if C.VISUALIZE:
                     cv2.imshow(win, draw_scene(frame, bot_pos, bot_r, raw_goals, dict(lost=True), trk.last_contour))
                 key = cv2.waitKey(1) & 0xFF
             else:
-                bot_pos = C.ALPHA_POS * res['center'] + (1 - C.ALPHA_POS) * bot_pos
+                bot_pos = C.ALPHA_POS * res['center'] + (1 - C.ALPHA_POS) * bot_pos   # set ALPHA_POS = 1.0 in config.py
                 bot_r = res['R']
                 now = time.perf_counter()
-                dt = now - t_prev
-                t_prev = now
+                # dt = real sampling interval from the camera timestamps (not loop-time jitter)
+                dt = (t - t_cam_prev) if t_cam_prev is not None else 1.0 / 30.0
+                t_cam_prev = t
                 if dt <= 0:
-                    dt = 0.05
+                    dt = 1.0 / 30.0
+                dt = min(dt, 0.2)
 
                 dist_final = np.linalg.norm(final_goal - bot_pos)
                 if dist_final <= C.ROA:
@@ -186,64 +276,94 @@ def run_approach(cam, ard, exp, profile, scale, raw_goals, win, resume=False):
 
                 seg_idx, advanced = advance_segment(bot_pos, path_pts, seg_idx, num_seg)
                 if advanced:
-                    virtual_start = bot_pos.copy()
-                virtual_start = virtual_start + (dt / C.LINE_TIME_CONST) * (bot_pos - virtual_start)
-                seg_start = virtual_start
+                    seg_origin = bot_pos.copy()      # new line starts where the robot IS -> ct_true = 0, no jump
+                    dmp.reset()          # ct_true jumps at the waypoint: don't differentiate across it
+                seg_start = seg_origin
                 seg_end = path_pts[seg_idx + 1]
-                u_seg, seg_len, cross_track_error, proj = segment_geometry(bot_pos, seg_start, seg_end)
+                u_true, seg_len, ct_true, proj = segment_geometry(bot_pos, seg_start, seg_end)
                 dist_to_waypoint = np.linalg.norm(seg_end - bot_pos)
 
-                carrot = carrot_point(path_pts, seg_idx, num_seg, seg_start, seg_end, u_seg, seg_len, proj)
-                vector_to_target = carrot - bot_pos
-                vector_to_target[1] = -vector_to_target[1]           # image y is down, coil y is up
+                # corner blending: rotate smoothly from this segment's direction to the next one
+                # (w goes 0 -> 1 between R_blend and ROA from the waypoint, so it is already 1 when the segment switches)
+                u_dir, w = u_true, 0.0
+                if seg_idx + 1 < num_seg:
+                    nv = path_pts[seg_idx + 2] - seg_end
+                    nl = np.linalg.norm(nv)
+                    if nl > 1e-6:
+                        R_blend = 4.0 * C.ROA
+                        w = float(np.clip((R_blend - dist_to_waypoint) / (R_blend - C.ROA), 0.0, 1.0))
+                        w = w * w * (3 - 2 * w)                          # smoothstep
+                        b = (1 - w) * u_true + w * nv / nl
+                        if np.linalg.norm(b) > 0.3:                      # skip for ~180 deg reversals
+                            u_dir = b / np.linalg.norm(b)
 
-                raw_velocity = (bot_pos - prev_bot_pos) / dt
-                prev_bot_pos = bot_pos.copy()
-                forward_speed = np.dot(raw_velocity, u_seg)
+                # speed along the (blended) direction: tracker's own filtered velocity
+                v_img_px = np.asarray(res['vel_um_s'], float) / upp
+                forward_speed = float(np.dot(v_img_px, u_dir))
 
-                direction, last_good_dir = steering_direction(vector_to_target, last_good_dir)
+                direction = np.array([u_dir[0], -u_dir[1]])              # COIL frame (y up)
                 u_max = axis_limit(direction, C.MAX_PWM)
                 pid_out = pid.step(forward_speed, dist_to_waypoint, dist_final, dt, u_max)
                 slew = profile['approach']['pwm_slew_per_s']
                 magnitude = min(pid_out['magnitude'], u_max, prev_mag + slew * dt)
                 prev_mag = magnitude
-                currents(ard, direction, magnitude)
-                HOLD['direction'], HOLD['magnitude'] = np.array(direction, float), float(magnitude)
+
+                # smooth the total duty VECTOR (continuous even when the magnitude is small)
+                n_img = np.array([-u_true[1], u_true[0]])
+                damp = dmp.step(ct_true, n_img, dt)                      # updates dmp.v first
+                freeze = abs(dmp.v) > profile['approach'].get('ct_int_vmax_um_s', 80.0)
+                lat_vec = ct.step(ct_true * (1.0 - w), n_img, dt, freeze_i=freeze)
+
+                cmd_s = sm.step(direction * magnitude + lat_vec, dt)     # smooth part: this is what HOLD remembers
+                cmd = cmd_s + damp
+                cmd_mag = float(np.linalg.norm(cmd))
+                if cmd_mag > 1e-6:
+                    cmd_dir = cmd / cmd_mag
+                    cmd_mag = min(cmd_mag, axis_limit(cmd_dir, C.MAX_PWM))
+                else:
+                    cmd_dir, cmd_mag = direction, 0.0
+
+                currents(ard, cmd_dir, cmd_mag)
+                hm = float(np.linalg.norm(cmd_s))
+                HOLD['direction'] = cmd_s / hm if hm > 1e-6 else direction.copy()
+                HOLD['magnitude'], HOLD['lat'] = hm, lat_vec.copy()
 
                 if time.perf_counter() - last_print > 0.25:
                     last_print = time.perf_counter()
-                    ang = np.degrees(np.arctan2(direction[1], direction[0]))
-                    goal_ang = np.degrees(np.arctan2(vector_to_target[1], vector_to_target[0]))
+                    ang = np.degrees(np.arctan2(cmd_dir[1], cmd_dir[0]))
+                    line_ang = np.degrees(np.arctan2(direction[1], direction[0]))
                     print(f"t={now - t_start:5.2f} dt={dt * 1000:3.0f}ms pos=({bot_pos[0]:5.0f},{bot_pos[1]:5.0f}) "
                           f"speed={forward_speed * upp:6.1f}um/s pwm={magnitude:.4f} cmd_ang={ang:6.1f} "
-                          f"goal_ang={goal_ang:6.1f} {trk.last_kind}")
+                          f"line_ang={line_ang:6.1f} xtrack={ct_true * upp:+.1f}um {trk.last_kind}")
 
                 vals = [now - t_start, bot_pos[0], bot_pos[1], pid_out['target_speed'], forward_speed,
                         pid_out['filtered_speed'], pid_out['error_v'], pid_out['P'], pid_out['I'], pid_out['D'],
-                        magnitude, cross_track_error, seg_idx + 1, 0.0, 0.0, pid_out['base'], magnitude]
+                        magnitude, ct_true, seg_idx + 1, lat_vec[0], lat_vec[1], pid_out['base'], cmd_mag]
                 for k, v in zip(LOG_KEYS, vals):
                     log[k].append(v)
 
                 row = base_row(res, 'approach', upp, trk_ms, loop_ms, 'approach')
                 row.update(target_speed_um_s=pid_out['target_speed'] * upp, speed_along_um_s=forward_speed * upp,
-           filtered_speed_um_s=pid_out['filtered_speed'] * upp, error_v=pid_out['error_v'] * upp,
-           P=pid_out['P'], I=pid_out['I'], D=pid_out['D'], M=pid_out['M'], base=pid_out['base'],
-           pwm=magnitude, dir_x=direction[0], dir_y=direction[1],
-                           cross_track_um=cross_track_error * upp, dist_goal_um=dist_final * upp, seg=seg_idx + 1)
-                row.update(duty_columns(duties_from_vector(direction, magnitude)))
+                           filtered_speed_um_s=pid_out['filtered_speed'] * upp, error_v=pid_out['error_v'] * upp,
+                           P=pid_out['P'], I=pid_out['I'], D=pid_out['D'], M=pid_out['M'], base=pid_out['base'],
+                           pwm=cmd_mag, dir_x=cmd_dir[0], dir_y=cmd_dir[1],
+                           cross_track_um=ct_true * upp, dist_goal_um=dist_final * upp, seg=seg_idx + 1,
+                           lat_x=lat_vec[0], lat_y=lat_vec[1], ct_true_um=ct_true * upp)
+                row.update(duty_columns(duties_from_vector(cmd_dir, cmd_mag)))
                 rec.log(frame, t=t, **row)                          # RAW frame: nothing is drawn on it
 
                 trail.append(bot_pos.copy())
                 if C.VISUALIZE:
-                    frozen = np.linalg.norm(vector_to_target) <= C.FREEZE_RADIUS
+                    # carrot is now only a visual marker: a point LOOKAHEAD px ahead on the original line
+                    carrot = seg_start + min(proj + C.LOOKAHEAD, seg_len) * u_true
                     debug = dict(
                         path_pts=path_pts, trail=list(trail), seg_start=seg_start, seg_end=seg_end,
-                        final_goal=final_goal, decel_centre=seg_end, carrot=carrot, frozen=frozen,
-                        img_dir=np.array([direction[0], -direction[1]]),
-                        hud=[f"APPROACH seg {seg_idx + 1}/{num_seg}  goal {dist_final * upp:.0f}um  xtrack {cross_track_error * upp:+.0f}um",
+                        final_goal=final_goal, decel_centre=seg_end, carrot=carrot, frozen=False,
+                        img_dir=np.array([cmd_dir[0], -cmd_dir[1]]),
+                        hud=[f"APPROACH seg {seg_idx + 1}/{num_seg}  goal {dist_final * upp:.0f}um  xtrack {ct_true * upp:+.0f}um",
                              f"speed {forward_speed * upp:.0f} (filt {pid_out['filtered_speed'] * upp:.0f}) / target {pid_out['target_speed'] * upp:.0f} um/s",
                              f"PWM {magnitude:.4f} (base {pid_out['base']:.4f})  {scale.key}x {upp:.2f}um/px   [R] reconfigure  [Q] stop",
-                             f"{'FROZEN dir' if frozen else 'steering'}  {trk.last_kind}  rec backlog {rec.backlog}"])
+                             f"line-follow  lat ({lat_vec[0]:+.3f},{lat_vec[1]:+.3f})  {trk.last_kind}  rec backlog {rec.backlog}"])
                     cv2.imshow(win, draw_scene(frame, bot_pos, bot_r, raw_goals, debug, trk.last_contour))
                 key = cv2.waitKey(1) & 0xFF
 
@@ -271,12 +391,11 @@ def run_approach(cam, ard, exp, profile, scale, raw_goals, win, resume=False):
     else:
         motors_off(ard)
         HOLD['magnitude'] = 0.0
+        HOLD['lat'] = np.zeros(2)
     summary = rec.close()
     print(f"[recording] {run_dir}: {summary['n_frames']} frames, dropped {summary['dropped_frames']}, "
           f"{summary['measured_fps']} fps")
     return {k: np.array(v) for k, v in log.items()}, path_pts, status
-
-
 # ----------------------------------------------------------------- ACTION mode (pull the cell along a fixed direction)
 def select_direction(win, cam, tick=None):
     """Click ONE point: the cell is pulled from the robot towards it. ENTER confirms, Q cancels.
@@ -321,12 +440,12 @@ def run_action(cam, ard, exp, profile, scale, win, holder=None):
     trk = get_tracker()
 
     def tick(res):
-        if holder is None or res is None:
+        if holder is None or (res is None and holder.needs_robot):
             return
         now = time.perf_counter()
         dt = max(now - tick.t, 1e-3)
         tick.t = now
-        send_vec(ard, holder.step(res['center'], dt), holder.cap)
+        send_vec(ard, holder.step(res['center'] if res is not None else None, dt), holder.cap)
     tick.t = time.perf_counter()
 
     u_img = select_direction(win, cam, tick)
@@ -442,7 +561,7 @@ def run_action(cam, ard, exp, profile, scale, win, holder=None):
 
 
 # ----------------------------------------------------------------- menu + session
-MENU_LINES = ["MENU   [P] approach   [A] action   [G] new goals   [R] robot / magnification / mask   "
+MENU_LINES = ["MENU [M] manual  [P] approach   [A] action   [G] new goals   [R] robot / magnification / mask   "
               "[F] reload profile   [Q] quit"]
 
 
@@ -450,18 +569,22 @@ def menu(cam, win, goals, scale, profile, note='', holder=None, ard=None):
     t_prev = time.perf_counter()
     while True:
         frame, t, res, _ = grab(cam)
-        now = time.perf_counter(); dt = max(now - t_prev, 1e-3); t_prev = now
-        if holder is not None and res is not None:
-            send_vec(ard, holder.step(res['center'], dt), holder.cap)
-            trk = get_tracker()
-            pos = res['center'] if res is not None else trk.pos
-            hud = MENU_LINES + [f"{scale.key}x = {scale.um_per_px:.3f} um/px | fluid {profile['fluid']} | "
-                                f"{'robot OK' if res is not None else 'ROBOT NOT FOUND'}", note]
-            cv2.imshow(win, draw_scene(frame, pos, trk.R, goals if goals is not None and len(goals) else None,
-                                    dict(hud=hud, lost=res is None), trk.last_contour))
-            k = cv2.waitKey(1) & 0xFF
-            if k != 255 and chr(k).lower() in 'pagrfq':
-                return chr(k).lower()
+        now = time.perf_counter()
+        dt = max(now - t_prev, 1e-3)
+        t_prev = now
+
+        if holder is not None and (res is not None or not holder.needs_robot):
+            send_vec(ard, holder.step(res['center'] if res is not None else None, dt), holder.cap)
+
+        trk = get_tracker()
+        pos = res['center'] if res is not None else trk.pos
+        hud = MENU_LINES + [f"{scale.key}x = {scale.um_per_px:.3f} um/px | fluid {profile['fluid']} | "
+                            f"{'robot OK' if res is not None else 'ROBOT NOT FOUND'}", note]
+        cv2.imshow(win, draw_scene(frame, pos, trk.R, goals if goals is not None and len(goals) else None,
+                                   dict(hud=hud, lost=res is None), trk.last_contour))
+        k = cv2.waitKey(1) & 0xFF                           # always runs, so the window stays alive
+        if k != 255 and chr(k).lower() in 'pagrfqm':
+            return chr(k).lower()
 
 
 def reconfigure(cam, scale, tcfg, profile, ard=None, hold=False):
@@ -525,8 +648,10 @@ def main():
             if choice is None:
                 choice = menu(cam, WIN, goals, scale, profile, note, holder, ard)
             note = ''
-            if choice != 'a' and holder is not None:      # any other choice releases the hold
-                motors_off(ard); HOLD['magnitude'] = 0.0; holder = None
+            if holder is not None and choice != 'a':
+                keep = isinstance(holder, ConstantHolder) and choice in ('p', 'm', 'g', 'f', 'r')
+                if not keep:
+                    motors_off(ard); HOLD['magnitude'] = 0.0; holder = None
             if choice == 'q':
                 break
             elif choice == 'f':
@@ -539,8 +664,8 @@ def main():
             elif choice == 'g':
                 goals = ask_goals(cam)
             elif choice == 'r':
-                if reconfigure(cam, scale, tcfg, profile) is None:
-                    break
+                if isinstance(holder, ConstantHolder): sync_hold(holder)
+                if reconfigure(cam, scale, tcfg, profile, ard, hold=isinstance(holder, ConstantHolder)) is None: break
                 exp.update_meta(robot_geometry=robot_geometry(get_tracker()), magnification=scale.key,
                                 um_per_px=scale.um_per_px)
                 goals = ask_goals(cam)                        # old goals are meaningless after a zoom / move
@@ -551,7 +676,9 @@ def main():
                         choice = None
                         continue
 
-                resume = False
+                resume = isinstance(holder, ConstantHolder)
+                if resume:
+                    sync_hold(holder)
                 holder = None
                 log, path_pts, status = run_approach(cam, ard, exp, profile, scale, goals, WIN, resume=resume)
                 resume = False
@@ -570,6 +697,7 @@ def main():
                     else:
                         motors_off(ard)                       # nothing to continue: do not keep pushing
                         HOLD['magnitude'] = 0.0
+                        HOLD['lat'] = np.zeros(2)
                         choice = None
                     continue
 
@@ -582,6 +710,9 @@ def main():
                 if status != 'cancelled':
                     holder = None                          # run_action already switched the motors off
                 note = f'action {status}'
+            elif choice == 'm':
+                _, holder = run_manual(cam, ard, exp, profile, scale, WIN, holder)
+                note = 'manual hold' if holder is not None else 'manual stopped'
             choice = None
     finally:
         print('Shutting down safely...')

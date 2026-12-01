@@ -26,8 +26,8 @@ class VelocityPID:
         self.filtered_speed = alpha * forward_speed + (1 - alpha) * self.filtered_speed
 
         error_v = target_speed - self.filtered_speed
-        e_n = error_v / C.CRUISE_SPEED                    # normalised error, unitless
-        P = p['Kp_u'] * e_n
+        e_n = float(np.clip(error_v / C.CRUISE_SPEED, -1.0, 1.0))          # was unbounded
+        P = float(np.clip(p['Kp_u'] * e_n, -p.get('P_max', 0.001), p.get('P_max', 0.001)))
         pre = self.u + p['Ki_u'] * e_n * dt
         if C.MIN_PWM <= pre <= u_max:
             self.u = pre

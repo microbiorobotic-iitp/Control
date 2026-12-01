@@ -6,28 +6,42 @@ import time
 
 import config as C
 
+import time
+import pyfirmata2
+
 
 class Arduino:
-    STEPS = 2048                                  # 7812.5 Hz
-    CHANNEL = {9: 0, 10: 1, 11: 2, 3: 3}
+    STEPS = 2048                                  # 7812.5 Hz, 11-bit
+    CHANNEL = {9: 0, 10: 1, 11: 2, 3: 3}          # pin -> channel in firmware
 
     def __init__(self, port, pins):
         self.board = pyfirmata2.Arduino(port)
         self.dir = {}
-        self.pwm = {}
+        self.pwm_ch = {}
         for name in ('xplus', 'xminus', 'yplus', 'yminus'):
             self.dir[name] = self.board.get_pin(f"d:{int(pins[name + '_dir'][1:])}:o")
-            self.pwm[name] = self.board.get_pin(f"d:{int(pins[name][1:])}:p")
+            # PWM pins: do NOT call get_pin(...:p), only remember the channel
+            self.pwm_ch[name] = self.CHANNEL[int(pins[name][1:])]
+
+        time.sleep(0.1)
+        self.board.send_sysex(0x01, [])           # start the timers
+        for name in self.pwm_ch:                  # make sure everything starts at 0
+            self.write_pwm(name, 0.0)
 
     def write_dir(self, name, value):
         self.dir[name].write(int(value))
 
     def write_pwm(self, name, duty):
-        self.pwm[name].write(float(duty))
+        v = round(float(duty) * self.STEPS)
+        v = min(self.STEPS - 1, max(0, v))
+        data = [self.pwm_ch[name], v & 0x7F, (v >> 7) & 0x7F, (v >> 14) & 0x7F]
+        self.board.send_sysex(0x02, data)
 
     def close(self):
+        for name in self.pwm_ch:
+            self.write_pwm(name, 0.0)
+        time.sleep(0.05)
         self.board.exit()
-
 
 def currents(ard, dir_vec, magnitude):
     magnitude = max(0.0, min(1.0, magnitude))
