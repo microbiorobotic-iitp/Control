@@ -32,6 +32,7 @@ def parse_args(argv=None):
     ap.add_argument('--controller', choices=['pid', 'pid2', 'adrc', 'adaptive', 'smc'], default=None)
     ap.add_argument('--estimator', choices=['ema', 'hgo', 'eso'], default=None)
     ap.add_argument('--yes', action='store_true', help='skip the hardware confirmation dialog')
+    ap.add_argument('--theme', choices=['light', 'dark', 'system'], default='light', help='GUI colour theme (default light)')
     ap.add_argument('--experiments-dir', default=None, help='where experiment folders are created (default ./Experiments)')
     ap.add_argument('--fps', type=float, default=30.0, help='simulator frame rate')
     ap.add_argument('--video-codec', choices=['ffv1', 'mjpg'], default='ffv1', help='raw video codec: ffv1 = lossless MKV (default), mjpg = smaller lossy AVI')
@@ -44,6 +45,8 @@ def main(argv=None):
     os.environ.setdefault('PYGAME_HIDE_SUPPORT_PROMPT', '1')
     from PyQt5.QtWidgets import QApplication, QMessageBox
     app = QApplication.instance() or QApplication(sys.argv[:1])
+    from shared.utilities.qt_theme import apply_theme
+    apply_theme(app, args.theme)
 
     from experiment_gui.coil_controller import GuiSource
     from experiment_gui.experiment_manager import ExperimentManager

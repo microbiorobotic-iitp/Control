@@ -18,6 +18,7 @@ def parse_args(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('paths', nargs='*', help='experiment directories')
     ap.add_argument('--all', default=None, metavar='FOLDER', help='load every experiment inside FOLDER')
+    ap.add_argument('--theme', choices=['light', 'dark', 'system'], default='light', help='GUI colour theme (default light)')
     return ap.parse_args(argv)
 
 
@@ -25,6 +26,8 @@ def main(argv=None):
     args = parse_args(argv)
     from PyQt5.QtWidgets import QApplication
     app = QApplication.instance() or QApplication(sys.argv[:1])
+    from shared.utilities.qt_theme import apply_theme
+    apply_theme(app, args.theme)
     from evaluation_gui.gui import EvalMainWindow
     paths = list(args.paths)
     if args.all:
