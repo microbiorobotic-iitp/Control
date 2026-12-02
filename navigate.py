@@ -218,6 +218,8 @@ def run_approach(cam, ard, exp, profile, scale, raw_goals, win, resume=False):
     sm = VectorSmoother(tau=0.25, max_rate=profile['approach'].get('vec_slew_per_s', 0.15),
                         v0=(HOLD['direction'] * HOLD['magnitude']) if resume else None)
     trail = deque(maxlen=300)
+    v_base = np.zeros(2)       # baseline duty carried over from the previous goal(s), coil frame
+    last_main = np.zeros(2)    # main duty (baseline + this segment's push) sent in the previous frame, without lat/damp
     last_print = 0.0
     t_cam_prev = None                        # camera timestamp of the previous processed frame (None -> fallback dt)
 
@@ -276,8 +278,11 @@ def run_approach(cam, ard, exp, profile, scale, raw_goals, win, resume=False):
 
                 seg_idx, advanced = advance_segment(bot_pos, path_pts, seg_idx, num_seg)
                 if advanced:
-                    seg_origin = bot_pos.copy()      # new line starts where the robot IS -> ct_true = 0, no jump
-                    dmp.reset()          # ct_true jumps at the waypoint: don't differentiate across it
+                    seg_origin = bot_pos.copy()
+                    dmp.reset()
+                    v_base = last_main.copy()                                  # freeze what was being applied at this goal
+                    pid = VelocityPID(profile['approach'], u0=0.0)             # the new push starts from zero and ramps up
+                    prev_mag = 0.0
                 seg_start = seg_origin
                 seg_end = path_pts[seg_idx + 1]
                 u_true, seg_len, ct_true, proj = segment_geometry(bot_pos, seg_start, seg_end)
@@ -286,17 +291,13 @@ def run_approach(cam, ard, exp, profile, scale, raw_goals, win, resume=False):
                 # corner blending: rotate smoothly from this segment's direction to the next one
                 # (w goes 0 -> 1 between R_blend and ROA from the waypoint, so it is already 1 when the segment switches)
                 u_dir, w = u_true, 0.0
-                if seg_idx + 1 < num_seg:
-                    nv = path_pts[seg_idx + 2] - seg_end
-                    nl = np.linalg.norm(nv)
-                    if nl > 1e-6:
-                        R_blend = 4.0 * C.ROA
-                        w = float(np.clip((R_blend - dist_to_waypoint) / (R_blend - C.ROA), 0.0, 1.0))
-                        w = w * w * (3 - 2 * w)                          # smoothstep
-                        b = (1 - w) * u_true + w * nv / nl
-                        if np.linalg.norm(b) > 0.3:                      # skip for ~180 deg reversals
-                            u_dir = b / np.linalg.norm(b)
+                R_HOME = 4.0 * C.ROA
+                if 1e-6 < dist_to_waypoint < R_HOME:
+                    u_dir = (seg_end - bot_pos) / dist_to_waypoint          # aim at the waypoint, not along the line
+                    w = float(np.clip((R_HOME - dist_to_waypoint) / (R_HOME - C.ROA), 0.0, 1.0))
+                    w = w * w * (3 - 2 * w)                                 # fades the cross-track bias out as we home in
 
+                
                 # speed along the (blended) direction: tracker's own filtered velocity
                 v_img_px = np.asarray(res['vel_um_s'], float) / upp
                 forward_speed = float(np.dot(v_img_px, u_dir))
@@ -304,8 +305,11 @@ def run_approach(cam, ard, exp, profile, scale, raw_goals, win, resume=False):
                 direction = np.array([u_dir[0], -u_dir[1]])              # COIL frame (y up)
                 u_max = axis_limit(direction, C.MAX_PWM)
                 pid_out = pid.step(forward_speed, dist_to_waypoint, dist_final, dt, u_max)
-                slew = profile['approach']['pwm_slew_per_s']
-                magnitude = min(pid_out['magnitude'], u_max, prev_mag + slew * dt)
+                slew_up = profile['approach']['pwm_slew_per_s']
+                slew_dn = profile['approach'].get('pwm_slew_down_per_s', slew_up)
+                magnitude = float(np.clip(pid_out['magnitude'], prev_mag - slew_dn * dt, prev_mag + slew_up * dt))
+                magnitude = min(magnitude, u_max)
+                pid.u += magnitude - pid_out['magnitude']      # anti-windup: integrator follows what was actually sent
                 prev_mag = magnitude
 
                 # smooth the total duty VECTOR (continuous even when the magnitude is small)
@@ -314,7 +318,8 @@ def run_approach(cam, ard, exp, profile, scale, raw_goals, win, resume=False):
                 freeze = abs(dmp.v) > profile['approach'].get('ct_int_vmax_um_s', 80.0)
                 lat_vec = ct.step(ct_true * (1.0 - w), n_img, dt, freeze_i=freeze)
 
-                cmd_s = sm.step(direction * magnitude + lat_vec, dt)     # smooth part: this is what HOLD remembers
+                last_main = v_base + direction * magnitude                    # baseline + new push
+                cmd_s = sm.step(last_main + lat_vec, dt)                      # lat_vec (meniscus compensation) is still added separately                
                 cmd = cmd_s + damp
                 cmd_mag = float(np.linalg.norm(cmd))
                 if cmd_mag > 1e-6:
@@ -333,7 +338,7 @@ def run_approach(cam, ard, exp, profile, scale, raw_goals, win, resume=False):
                     ang = np.degrees(np.arctan2(cmd_dir[1], cmd_dir[0]))
                     line_ang = np.degrees(np.arctan2(direction[1], direction[0]))
                     print(f"t={now - t_start:5.2f} dt={dt * 1000:3.0f}ms pos=({bot_pos[0]:5.0f},{bot_pos[1]:5.0f}) "
-                          f"speed={forward_speed * upp:6.1f}um/s pwm={magnitude:.4f} cmd_ang={ang:6.1f} "
+                          f"speed={forward_speed * upp:6.1f}um/s pwm={magnitude:.4f} cmd={cmd_mag:.4f} cmd_ang={ang:6.1f} "
                           f"line_ang={line_ang:6.1f} xtrack={ct_true * upp:+.1f}um {trk.last_kind}")
 
                 vals = [now - t_start, bot_pos[0], bot_pos[1], pid_out['target_speed'], forward_speed,

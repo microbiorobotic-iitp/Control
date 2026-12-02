@@ -12,7 +12,9 @@
 "vec_slew_per_s": 0.1,
 "Kd_lat_damp": 0.0000, "max_damp_pwm": 0.01,
 "damp_v_dead_um_s": 60, "damp_env_on_um_s": 100, "damp_env_tau_s": 0.05,
-"ct_int_vmax_um_s": 80
+"ct_int_vmax_um_s": 80,
+"turn_rate_deg_s": 25,
+"switch_blend_s": 4.0
   },
   "action": {
     "G_um_s_per_pwm": 5000, "phi_pwm": 0.0,
