@@ -93,7 +93,7 @@ def start_run(exp, mode, profile, scale, extra):
     trk = get_tracker()
     info = dict(mode=mode, fluid=profile['fluid'], profile=profile['name'], um_per_px=scale.um_per_px,
                 magnification=scale.key, magnification_verified=scale.verified,
-                robot_diameter_um=2 * trk.R * scale.um_per_px, settings=profile[mode], **extra)
+                robot_diameter_um=2 * trk.R * scale.um_per_px, settings=profile[mode], tracker_params=asdict(trk.p), **extra)
     rec = Recorder(run_dir, COLUMNS, fps=C.RECORD_FPS, codec=getattr(C, 'RECORD_CODEC', 'MJPG'), info=info)
     m = trk.exclusion_total()
     if m is not None:
@@ -640,7 +640,7 @@ def main():
         print(profiles.summary(profile, scale.um_per_px))
 
         exp = Experiment(exp_name, answers=dict(fluid=fluid), geometry=robot_geometry(tracker),
-                         settings=dict(profile=profile, tracker=asdict(tcfg), magnification=scale.key,
+                         settings=dict(profile=profile, tracker=asdict(tcfg), tracker_params=asdict(tracker.p), magnification=scale.key,
                                        um_per_px=scale.um_per_px),
                          root=getattr(C, 'EXPERIMENT_DIR', 'experiments'))
         goals = ask_goals(cam)
