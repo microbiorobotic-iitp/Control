@@ -1,0 +1,10 @@
+digraph G { rankdir=TB; bgcolor=white; node [shape=box style="rounded,filled" fillcolor="#f3f4f6" color="#8a8f98" fontname="Helvetica" fontsize=11]; edge [color="#5b6068" fontname="Helvetica" fontsize=9];
+pc [label="Linux laptop\nPython control stack"]; ard [label="Arduino Uno R3\nStandardFirmata 2.5\n(PWM ~490 Hz)" fillcolor="#e6efff" color="#2f6fdb"];
+drv [label="Coil driver board\n4 channels\n(PWM + DIR per channel)"]; psu [label="DC bench supply\n(read by eye, logged as\noperator observation)" fillcolor="#fff4e0" color="#d08a1e"];
+cx [label="+X coil"]; cmx [label="-X coil"]; cy [label="+Y coil"]; cmy [label="-Y coil"];
+mic [label="USB microscope\n'USB 2.0 Camera'\n640x480 ~31 fps"]; dish [label="Dish with particle\n(between the 4 coils)" shape=ellipse];
+pc->ard [label="USB serial\n/dev/ttyACM*"]; mic->pc [label="USB (V4L2)"];
+ard->drv [label="D3 / D2"]; ard->drv [label="D10 / D12"]; ard->drv [label="D9 / D13"]; ard->drv [label="D11 / D7"];
+psu->drv [label="coil power"]; drv->cx; drv->cmx; drv->cy; drv->cmy;
+cx->dish [style=dashed arrowhead=none]; cmx->dish [style=dashed arrowhead=none]; cy->dish [style=dashed arrowhead=none]; cmy->dish [style=dashed arrowhead=none]; dish->mic [label="optical" style=dotted];
+}

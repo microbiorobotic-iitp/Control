@@ -1,0 +1,10 @@
+digraph G { rankdir=LR; bgcolor=white; node [shape=box style="rounded,filled" fillcolor="#f3f4f6" color="#8a8f98" fontname="Helvetica" fontsize=11]; edge [color="#5b6068" fontname="Helvetica" fontsize=9]; compound=true;
+subgraph cluster_a { label="Experiment GUI (live, on the rig)"; style="rounded"; color="#2f6fdb"; fontname="Helvetica-Bold";
+ live [label="Live view + tracker\ncontrol / coils / status"]; form [label="Experiment form\n(metadata)"]; rec [label="Recorder\nvideo + CSV writer threads"]; fe [label="Field / electrical\nestimator (labelled ESTIMATE)"]; }
+subgraph cluster_d { label="Standard dataset (one folder per experiment)"; style="rounded,filled"; fillcolor="#fbfbfc"; color="#8a8f98"; fontname="Helvetica-Bold";
+ ds [shape=note label="experiment.json   video.mkv (FFV1 lossless)\nframes.csv   control.csv   inputs.csv\nevents.csv   electrical.csv   field.csv\nrecording_info.json   manifest.json (SHA-256)" fillcolor="white"]; }
+subgraph cluster_b { label="Evaluation GUI (offline)"; style="rounded"; color="#3a8f5b"; fontname="Helvetica-Bold";
+ load [label="Loader + integrity check"]; an [label="Calibration, tracking,\nmotion, geometry"]; cor [label="Correlation, comparison,\nexport / reports"]; }
+proto [label="protocol.py\n(scripted standard tests)"];
+live->rec; form->rec; fe->rec; rec->ds; proto->ds [label="same pipeline"]; ds->load->an->cor; an->ds [label="writes only analysis/" style=dashed];
+}

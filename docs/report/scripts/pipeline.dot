@@ -1,0 +1,15 @@
+digraph G { rankdir=TB; bgcolor=white; node [shape=box style="rounded,filled" fillcolor="#f3f4f6" color="#8a8f98" fontname="Helvetica" fontsize=11]; edge [color="#5b6068" fontname="Helvetica" fontsize=9];
+subgraph cluster_src { label="Command sources"; style="rounded,dashed"; color="#8a8f98"; fontname="Helvetica";
+ xbox [label="Xbox pad\n(pygame)"]; kb [label="Keyboard"]; cli [label="CLI\n(microctl>)"]; gui [label="Experiment GUI\nbuttons / dial"]; }
+cmd [label="Command\n(source, kind, value, t)"];
+val [label="validate()\nranges, modes"];
+saf [label="SafetySupervisor\narm, limits, timeouts,\nwall margin, e-stop" fillcolor="#fde8e6" color="#c8463d"];
+sp [label="Setpoints\ndirection | magnitude | mode\n(independent)"];
+sh [label="Shaper\nrate limit, slew"];
+ctl [label="Controller\npwm: open loop\nvelocity: pid2 / adrc / adaptive / smc\ncoils: per-coil duty" fillcolor="#e6efff" color="#2f6fdb"];
+act [label="Actuator stage\nsqrt law, cap MAX_PWM,\nduty slew"];
+drv [label="CoilDriver\nArduino Firmata\n(or simulator)"];
+cam [label="Camera grab thread\n+ RobotTracker"]; est [label="Velocity estimator\nema / hgo / eso"];
+xbox->cmd; kb->cmd; cli->cmd; gui->cmd; cmd->val->saf->sp->sh->ctl->act->drv;
+cam->est [label="position"]; est->ctl [label="v_hat"]; cam->saf [label="lost / near wall"];
+}
