@@ -1,0 +1,3 @@
+[2026-11-14T11:32:18+00:00] plant: HARDWARE: arduino on /dev/ttyACM0 + camera; camera {'device_name': 'USB 2.0 Camera', 'index': 6, 'width': 640, 'height': 480, 'nominal_fps': 30.0, 'backend': 'V4L2'}
+[2026-11-14T11:32:18+00:00] protocol v1 (2026-11-14): idle, single-coil duty steps in 4 directions, duty ramp; PINS {'xminus_dir': 'D12', 'xminus': 'D10', 'yminus_dir': 'D7', 'yminus': 'D11', 'yplus_dir': 'D13', 'yplus': 'D9', 'xplus_dir': 'D2', 'xplus': 'D3'}; DUTY_SLEW 5.0; duties [0.1, 0.2, 0.3, 0.5]; pulse 1.0s pre 0.5s post 1.5s
+[2026-11-14T11:32:18+00:00] auto-selected blob area 118 px at (355, 81, 14, 12)

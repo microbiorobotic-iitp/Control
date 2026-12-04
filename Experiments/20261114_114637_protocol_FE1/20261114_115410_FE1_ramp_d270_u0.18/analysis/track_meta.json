@@ -1,0 +1,86 @@
+{
+  "columns": [
+    "frame_index",
+    "source_frame_index",
+    "segment",
+    "t_mono",
+    "t_utc",
+    "status",
+    "confidence",
+    "manual",
+    "cx_px",
+    "cy_px",
+    "area_px2",
+    "perimeter_px",
+    "equiv_diameter_px",
+    "circularity",
+    "solidity",
+    "major_axis_px",
+    "minor_axis_px",
+    "orientation_deg",
+    "aspect_ratio",
+    "eccentricity",
+    "feret_max_px",
+    "feret_min_px",
+    "cx_um",
+    "cy_um",
+    "area_um2",
+    "perimeter_um",
+    "equiv_diameter_um",
+    "major_axis_um",
+    "minor_axis_um",
+    "feret_max_um",
+    "feret_min_um"
+  ],
+  "params": {
+    "learn_frames": 15,
+    "max_speed_px_s": null,
+    "dark_margin": 12.0,
+    "tracker": "tracker.RobotTracker (offline)"
+  },
+  "seeds": [
+    {
+      "frame_index": 0,
+      "roi": [
+        318,
+        70,
+        74,
+        29
+      ]
+    }
+  ],
+  "coverage": {
+    "frames": 185,
+    "tracked": 2,
+    "full": 2,
+    "partial": 0,
+    "absent": 183,
+    "manual_seeds": 1
+  },
+  "um_per_px": 23.319172199855377,
+  "calibration": {
+    "um_per_px": 23.319172199855377,
+    "sigma_um_per_px": 0.3845132068837053,
+    "p1_px": [
+      366.38655462184875,
+      86.05042016806723
+    ],
+    "p2_px": [
+      359.66386554621846,
+      128.4033613445378
+    ],
+    "distance_um": 1000.0,
+    "distance_sigma_um": 0.0,
+    "optical_config": "",
+    "source_experiment": "20261114_115410_FE1_ramp_d270_u0.18",
+    "frame_index": 163,
+    "created_utc": "2026-12-02T06:29:20+00:00",
+    "notes": "",
+    "method": "two-point manual, click sigma 0.5 px",
+    "px_per_um": 0.04288316889765932,
+    "relative_uncertainty": 0.016489144794174557,
+    "units": "um_per_px: micrometre per pixel; sigma: one standard deviation"
+  },
+  "particle_shape_initial": "irregular",
+  "note": "positions in image px (y down); um columns only when a calibration was set; absent frames are NaN, never interpolated"
+}

@@ -1,0 +1,262 @@
+{
+  "protocol": "v1 (2026-11-14): idle, single-coil duty steps in 4 directions, duty ramp",
+  "particle_id": "FE1",
+  "shape": "irregular",
+  "particle": {
+    "R_px": 8.02855852268747,
+    "area_px2": 202.5,
+    "circularity": 0.8824921211201955,
+    "solidity": 0.9759036144578314,
+    "darkness": 38.0,
+    "background": 157.0,
+    "roi": [
+      355,
+      83,
+      45,
+      44
+    ]
+  },
+  "plant": "HARDWARE: arduino on /dev/ttyACM0 + camera",
+  "camera": {
+    "device_name": "USB 2.0 Camera",
+    "index": 6,
+    "width": 640,
+    "height": 480,
+    "nominal_fps": 30.0,
+    "backend": "V4L2"
+  },
+  "pins": {
+    "xminus_dir": "D12",
+    "xminus": "D10",
+    "yminus_dir": "D7",
+    "yminus": "D11",
+    "yplus_dir": "D13",
+    "yplus": "D9",
+    "xplus_dir": "D2",
+    "xplus": "D3"
+  },
+  "args": {
+    "hardware": true,
+    "sim": false,
+    "particle_id": "FE1",
+    "shape": "irregular",
+    "sample_id": "dish1",
+    "operator": "",
+    "duties": [
+      0.3,
+      0.5,
+      0.75
+    ],
+    "reps": 1,
+    "pulse": 1.5,
+    "pre": 0.5,
+    "post": 1.5,
+    "idle": 3.0,
+    "ramp_max": 0.8,
+    "ramp_seconds": 4.0,
+    "cases": [
+      "idle",
+      "steps",
+      "ramp"
+    ],
+    "duty_slew": 5.0,
+    "margin": 40,
+    "min_room": 80.0,
+    "thresh": 60,
+    "min_area": 60.0,
+    "max_area": 6000.0,
+    "roi": null,
+    "codec": "ffv1",
+    "port": null,
+    "camera_index": null,
+    "experiments_dir": null,
+    "yes": true
+  },
+  "cases": [
+    {
+      "id": "idle",
+      "type": "idle",
+      "seconds": 3.0,
+      "dir": "/home/lochan/btp/biobr/Control/Experiments/20261114_111234_protocol_FE1/20261114_111242_FE1_idle",
+      "frames": 138,
+      "dropped": 0,
+      "metrics": {
+        "ticks": 138,
+        "lost_ticks": 0,
+        "drift_px": 2.498462327112416,
+        "jitter_px": 0.856463817939566
+      }
+    },
+    {
+      "id": "step_d180_u0.30_r1",
+      "type": "step",
+      "direction_deg": 180.0,
+      "coil": "xminus",
+      "duty": 0.3,
+      "rep": 1,
+      "pre_s": 0.5,
+      "pulse_s": 1.5,
+      "post_s": 1.5,
+      "dir": "/home/lochan/btp/biobr/Control/Experiments/20261114_111234_protocol_FE1/20261114_111248_FE1_step_d180_u0.30_r1",
+      "frames": 108,
+      "dropped": 0,
+      "aborted": null,
+      "start": [
+        379.5297619047619,
+        103.42602040816327
+      ],
+      "metrics": {
+        "ticks": 108,
+        "lost_ticks": 0,
+        "disp_along_px": 26.08000000000004,
+        "disp_perp_px": 10.909999999999995,
+        "peak_speed_px_s": 55.66559371378631,
+        "tail_speed_px_s": 11.53396765059042,
+        "breakaway_s": 0.032100000000000684,
+        "u_mean_on": 0.29705106382978735,
+        "u_max": 0.3,
+        "post_drift_along_px": -4.740000000000009
+      }
+    },
+    {
+      "id": "step_d270_u0.30_r1",
+      "type": "step",
+      "direction_deg": 270.0,
+      "coil": "yminus",
+      "duty": 0.3,
+      "rep": 1,
+      "pre_s": 0.5,
+      "pulse_s": 1.5,
+      "post_s": 1.5,
+      "dir": "/home/lochan/btp/biobr/Control/Experiments/20261114_111234_protocol_FE1/20261114_111254_FE1_step_d270_u0.30_r1",
+      "frames": 78,
+      "dropped": 0,
+      "aborted": "robot lost",
+      "start": [
+        359.49597423510465,
+        110.93236714975845
+      ],
+      "metrics": {
+        "ticks": 79,
+        "lost_ticks": 56,
+        "disp_along_px": 31.760000000000034,
+        "disp_perp_px": 7.779999999999929,
+        "peak_speed_px_s": 255.45192854666516,
+        "tail_speed_px_s": 53.960392738943014,
+        "breakaway_s": 0.036300000000000665,
+        "u_mean_on": 0.29182941176470584,
+        "u_max": 0.3,
+        "post_drift_along_px": NaN
+      }
+    },
+    {
+      "id": "step_d000_u0.30_r1",
+      "type": "step",
+      "direction_deg": 0.0,
+      "duty": 0.3,
+      "rep": 1,
+      "skipped": "no room",
+      "metrics": {}
+    },
+    {
+      "id": "step_d090_u0.30_r1",
+      "type": "step",
+      "direction_deg": 90.0,
+      "duty": 0.3,
+      "rep": 1,
+      "skipped": "no room",
+      "metrics": {}
+    },
+    {
+      "id": "step_d000_u0.50_r1",
+      "type": "step",
+      "direction_deg": 0.0,
+      "duty": 0.5,
+      "rep": 1,
+      "skipped": "no room",
+      "metrics": {}
+    },
+    {
+      "id": "step_d180_u0.50_r1",
+      "type": "step",
+      "direction_deg": 180.0,
+      "duty": 0.5,
+      "rep": 1,
+      "skipped": "no room",
+      "metrics": {}
+    },
+    {
+      "id": "step_d090_u0.50_r1",
+      "type": "step",
+      "direction_deg": 90.0,
+      "duty": 0.5,
+      "rep": 1,
+      "skipped": "no room",
+      "metrics": {}
+    },
+    {
+      "id": "step_d270_u0.50_r1",
+      "type": "step",
+      "direction_deg": 270.0,
+      "duty": 0.5,
+      "rep": 1,
+      "skipped": "no room",
+      "metrics": {}
+    },
+    {
+      "id": "step_d000_u0.75_r1",
+      "type": "step",
+      "direction_deg": 0.0,
+      "duty": 0.75,
+      "rep": 1,
+      "skipped": "no room",
+      "metrics": {}
+    },
+    {
+      "id": "step_d180_u0.75_r1",
+      "type": "step",
+      "direction_deg": 180.0,
+      "duty": 0.75,
+      "rep": 1,
+      "skipped": "no room",
+      "metrics": {}
+    },
+    {
+      "id": "step_d090_u0.75_r1",
+      "type": "step",
+      "direction_deg": 90.0,
+      "duty": 0.75,
+      "rep": 1,
+      "skipped": "no room",
+      "metrics": {}
+    },
+    {
+      "id": "step_d270_u0.75_r1",
+      "type": "step",
+      "direction_deg": 270.0,
+      "duty": 0.75,
+      "rep": 1,
+      "skipped": "no room",
+      "metrics": {}
+    }
+  ],
+  "fits": {
+    "all": {
+      "n": 1,
+      "linear": {
+        "K": 38.446558835301396,
+        "R2": 1.0
+      },
+      "square": {
+        "K": 128.15519611767132,
+        "R2": 1.0
+      }
+    },
+    "suggestion": {
+      "ACTUATOR_LAW": "linear",
+      "K_PLANT": 38.4,
+      "note": "steady speed (last 0.5 s of the pulse) vs duty, single-coil pushes; re-check with more repetitions"
+    }
+  },
+  "run_dir": "/home/lochan/btp/biobr/Control/Experiments/20261114_111234_protocol_FE1"
+}

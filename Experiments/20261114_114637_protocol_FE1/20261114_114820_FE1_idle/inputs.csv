@@ -1,0 +1,3 @@
+t_mono,t_utc,segment,source,kind,value,accepted,reason
+98.9565,2026-11-14T11:48:23.688+00:00,0,cli,stop,,1,mode=pwm dir=270.0deg mag=+0 duty (limit 1)
+100.4575,2026-11-14T11:48:25.189+00:00,0,cli,disarm,,1,mode=pwm dir=270.0deg mag=+0 duty (limit 1)

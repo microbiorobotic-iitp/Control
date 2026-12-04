@@ -1,0 +1,1 @@
+t_mono,t_utc,segment,source_frame_index,dt,mode,armed,enabled,reason,source,dir_sp,mag_sp,units,limit,dir_shaped,mag_shaped,x_px,y_px,vx,vy,speed_along,pwm_x,pwm_y,pwm_mag,duty_xplus,duty_xminus,duty_yplus,duty_yminus,controller,estimator,controller_status

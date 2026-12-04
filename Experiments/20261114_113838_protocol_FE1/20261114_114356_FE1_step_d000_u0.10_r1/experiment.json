@@ -1,0 +1,480 @@
+{
+  "schema_version": "1.0",
+  "experiment_id": "FE1_step_d000_u0.10_r1",
+  "sample_id": "dish1",
+  "particle_id": "FE1",
+  "particle_shape": "irregular",
+  "operator": "",
+  "notes": "protocol v1 (2026-11-14): idle, single-coil duty steps in 4 directions, duty ramp; case {\"id\": \"step_d000_u0.10_r1\", \"type\": \"step\", \"direction_deg\": 0.0, \"coil\": \"xplus\", \"duty\": 0.1, \"rep\": 1, \"pre_s\": 0.5, \"pulse_s\": 1.0, \"post_s\": 1.5}",
+  "created_utc": "2026-11-14T11:43:56+00:00",
+  "control_input_source": "gui",
+  "control_mode": "pwm",
+  "velocity_controller": "pid2",
+  "velocity_estimator": "ema",
+  "coil_config": {
+    "count": 4,
+    "arrangement": "planar quadrupole: two orthogonal opposing pairs around the dish",
+    "geometry": {
+      "inner_radius_mm": 5.0,
+      "outer_radius_mm": 15.0,
+      "length_mm": 38.0,
+      "wire_diameter_mm": 0.559,
+      "turns": 790,
+      "resistance_ohm": null,
+      "rated_current_a": 2.0,
+      "source": "a1_analytical.py constants (2026-10); resistance not recorded"
+    },
+    "coils": [
+      {
+        "name": "xplus",
+        "axis": [
+          1.0,
+          0.0
+        ],
+        "pwm_pin": "D3",
+        "dir_pin": "D2",
+        "pole_face_to_centre_mm": 10.0,
+        "core_fitted": null
+      },
+      {
+        "name": "xminus",
+        "axis": [
+          -1.0,
+          0.0
+        ],
+        "pwm_pin": "D10",
+        "dir_pin": "D12",
+        "pole_face_to_centre_mm": 10.0,
+        "core_fitted": null
+      },
+      {
+        "name": "yplus",
+        "axis": [
+          0.0,
+          1.0
+        ],
+        "pwm_pin": "D9",
+        "dir_pin": "D13",
+        "pole_face_to_centre_mm": 10.0,
+        "core_fitted": null
+      },
+      {
+        "name": "yminus",
+        "axis": [
+          0.0,
+          -1.0
+        ],
+        "pwm_pin": "D11",
+        "dir_pin": "D7",
+        "pole_face_to_centre_mm": 10.0,
+        "core_fitted": null
+      }
+    ]
+  },
+  "pwm": {
+    "frequency_hz": 490.0,
+    "frequency_note": "Arduino Uno default on pins 3/9/10/11; fixed by StandardFirmata, not configurable from the PC",
+    "resolution_bits": 8,
+    "firmware": "StandardFirmata 2.5",
+    "driver": "pyfirmata2"
+  },
+  "limits": {
+    "duty_limit": 1.0,
+    "duty_max": 1.0,
+    "speed_limit_px_s": 35.0,
+    "speed_max_px_s": 150.0,
+    "current_limit_a": null,
+    "voltage_limit_v": null,
+    "supply_voltage_v_observed": null,
+    "supply_current_a_observed": null,
+    "electrical_note": "no current/voltage sensor is wired; electrical values are operator observations of the DC supply display"
+  },
+  "camera": {
+    "device_name": "USB 2.0 Camera",
+    "index": 6,
+    "width": 640,
+    "height": 480,
+    "nominal_fps": 30.0,
+    "backend": "V4L2",
+    "pixel_size_um": null,
+    "note": "frame timestamps are taken on the PC when the frame arrives (no sensor timestamp)"
+  },
+  "software": {
+    "python": "3.10.12",
+    "platform": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+    "git": {
+      "commit": "0d441cdbfacbb749d337085f255f5f3630cdb3f0",
+      "branch": "feature/teleop-control",
+      "dirty": true
+    },
+    "packages": {
+      "numpy": "2.2.6",
+      "cv2": "5.0.0",
+      "pygame": "2.6.1",
+      "pyfirmata2": null,
+      "PyQt5": "5.15.6",
+      "Qt": "5.15.3"
+    }
+  },
+  "config_snapshot": {
+    "ABORT_LOST_S": 1.5,
+    "ACTUATOR_LAW": "square",
+    "ADAPT_GAMMA": 0.5,
+    "ADAPT_K1": 20.0,
+    "ADAPT_THETA_MIN": 0.1,
+    "ADAPT_USE_CALIB_FF": true,
+    "ADRC_KV": 10.0,
+    "ALPHA_POS": 0.4,
+    "ARDUINO_PORT": "/dev/ttyACM0",
+    "BENCH_TABLE_FIELD_UNIT": "mT",
+    "BREAKAWAY_DUTY": 0.1,
+    "CALIB_FILE": "sensitivity_a.pkl",
+    "CAMERA_INDEX": 0,
+    "CAMERA_NAME": "USB 2.0 Camera",
+    "COMSOL_FIELD_UNIT": "T",
+    "COMSOL_GRIDS": {},
+    "COMSOL_LENGTH_UNIT": "m",
+    "CRUISE_SPEED": 35,
+    "DEAD_TIME_S": 0.07,
+    "DECEL_RADIUS": 10,
+    "DEFAULT_PWM": 0.0,
+    "DIRECTION_FINE_STEP": 2.0,
+    "DIRECTION_SLEW_DEG_S": 360.0,
+    "DIRECTION_STEP": 15.0,
+    "DUTY_FINE_STEP": 0.002,
+    "DUTY_SLEW": 5.0,
+    "DUTY_STEP": 0.01,
+    "ESO_B0": null,
+    "ESO_OMEGA": 12.0,
+    "FF_GAIN_SCALE": 1.0,
+    "FF_MAX_MAG": 0.9,
+    "FIELD_METHOD": "coil_model",
+    "FINE_START_BACKOFF": 0.02,
+    "FRAME_SIZE": [
+      640,
+      480
+    ],
+    "FREEZE_RADIUS": 20,
+    "GAMEPAD_DEADZONE": 0.15,
+    "GAMEPAD_EXPO": 0.5,
+    "GAMEPAD_HOLD_TO_MOVE": true,
+    "GAMEPAD_LAYOUT": "auto",
+    "GAMEPAD_LIMIT_RATE": 0.1,
+    "GAMEPAD_POLL_HZ": 50,
+    "GAMEPAD_SMOOTHING": 0.35,
+    "GAMEPAD_STEER_RATE_DEG_S": 90.0,
+    "GAMEPAD_TRIGGER_DEADZONE": 0.05,
+    "HEADING_CORR_GAIN": 1.0,
+    "HGO_G1": 2.0,
+    "HGO_G2": 1.0,
+    "HGO_L": 8.0,
+    "HGO_USE_MODEL": false,
+    "HOUGH_PARAM1": 100,
+    "HOUGH_PARAM2": 25,
+    "INPUT_TIMEOUT_S": {
+      "xbox": 0.5,
+      "keyboard": 1.0,
+      "cli": null,
+      "gui": 2.0
+    },
+    "KD_V": 0,
+    "KEY_HOLD_TIMEOUT": 0.75,
+    "KI_V": 0.003,
+    "KP_V": 0.002,
+    "K_FALLBACK": 900,
+    "K_FIXED": 30000,
+    "K_PLANT": 870.0,
+    "LIMIT_STEP_DUTY": 0.05,
+    "LIMIT_STEP_SPEED": 5.0,
+    "LINE_TIME_CONST": 1,
+    "LOG_DIR": "logs",
+    "LOOKAHEAD": 40,
+    "LOOP_HZ": 50,
+    "LOST_TIMEOUT": 0.3,
+    "MANUAL_RAMP_STEP": 0.002,
+    "MAX_EXCESS_PWM": 1.0,
+    "MAX_INTEGRAL_V": 100,
+    "MAX_PWM": 1.0,
+    "MIN_PWM": 0.0,
+    "MIN_SPEED": 5,
+    "MODEL_BINS": 12,
+    "MOVE_THRESH_PX": 3,
+    "MOVING_SPEED_PX_S": 8,
+    "M_MAX": 35,
+    "N_LOOPS": 3,
+    "N_REPEATS": 1,
+    "PID2_FF": true,
+    "PID2_IMAX": 0.1,
+    "PID2_KC": 0.00041050903119868636,
+    "PID2_N": 5.0,
+    "PID2_TD": 0.0,
+    "PID2_TI": 0.1,
+    "PID2_TT": 0.1,
+    "PINS": {
+      "xminus_dir": "D12",
+      "xminus": "D10",
+      "yminus_dir": "D7",
+      "yminus": "D11",
+      "yplus_dir": "D13",
+      "yplus": "D9",
+      "xplus_dir": "D2",
+      "xplus": "D3"
+    },
+    "PWM_SLEW": 0.3,
+    "RAMP_MAX": 0.5,
+    "RAMP_START": 0.01,
+    "RAMP_STEP": 0.005,
+    "RBF_GAMMA": 0.1,
+    "RBF_NODES": 11,
+    "RBF_WIDTH": null,
+    "RECORD_FPS": 30,
+    "RELAX_DURATION": 2,
+    "RETREAT_STEP_PWM": 0.005,
+    "RETURN_TOL_PX": 5,
+    "RMAX": 60,
+    "RMIN": 10,
+    "ROA": 10,
+    "ROBOT_ID": "a",
+    "RUN_PIN_DIAG": false,
+    "SAMPLE_DT": 0.01,
+    "SHOW_DEBUG": true,
+    "SIMPLE_TEST_PWM": null,
+    "SMC_EPS": 5.0,
+    "SMC_E_MAX": 50.0,
+    "SMC_K": 0.03,
+    "SMC_LAMBDA": 2.0,
+    "SMC_USE_CALIB_FF": false,
+    "SPEED_FINE_STEP": 1.0,
+    "SPEED_SLEW": 100.0,
+    "SPEED_STEP": 5.0,
+    "STATUS_HZ": 5,
+    "STEP_HOLD": 0.3,
+    "STORE_RAW_TRACES": true,
+    "SWEEP_MAX": 0.5,
+    "TAU_V": 0.05,
+    "TELEOP_DUTY_LIMIT": 1.0,
+    "TELEOP_DUTY_MAX": 1.0,
+    "TELEOP_MODE": "pwm",
+    "TELEOP_SPEED_LIMIT": 35,
+    "TELEOP_SPEED_MAX": 150.0,
+    "TEST_DURATION": 2.0,
+    "TEST_MAGNITUDE": 0.15,
+    "TRACK_DARK_MARGIN": 12,
+    "TRACK_LEARN_FRAMES": 30,
+    "TRACK_MAX_SPEED": null,
+    "TRIM_MAX": 1.0,
+    "USE_FEEDFORWARD": true,
+    "USE_HEADING_CORRECTION": false,
+    "VELOCITY_CONTROLLER": "pid2",
+    "VELOCITY_ESTIMATOR": "ema",
+    "VELOCITY_PWM_SLEW": 1.0,
+    "VEL_FILTER_ALPHA_INIT": 0.5,
+    "VISUALIZE": true,
+    "WALL_GUARD": true,
+    "WALL_LOST_STEPS": 2,
+    "WALL_MARGIN_PX": 40,
+    "WALL_NEAR_MARGIN_PX": 80,
+    "WARMUP_FRAMES": 35
+  },
+  "timebase": {
+    "t0_utc": "2026-11-14T11:38:46.248534+00:00",
+    "monotonic_clock": "time.perf_counter",
+    "note": "t_mono columns are seconds since t0_utc on the monotonic clock; t_utc = t0_utc + t_mono"
+  },
+  "recording": {
+    "video_file": "video.mkv",
+    "codec": "FFV1",
+    "lossless": true,
+    "codec_note": "FFV1 in Matroska, lossless (verified bit-exact with this OpenCV build)",
+    "container_fps_nominal": 30.0,
+    "frame_timestamps": "frames.csv (t_mono per frame, stamped in the camera grab thread); the container fps is nominal only",
+    "frame_size": null,
+    "frames_written": 0,
+    "frames_dropped": 0,
+    "rows": {
+      "control": 0,
+      "inputs": 8,
+      "events": 8,
+      "electrical": 0,
+      "field": 0
+    },
+    "segments": [
+      {
+        "index": 0,
+        "t_mono_start": 310.64007877900076,
+        "t_utc_start": "2026-11-14T11:43:56.888+00:00",
+        "t_mono_end": 313.6597931969991,
+        "t_utc_end": "2026-11-14T11:43:59.908+00:00"
+      }
+    ],
+    "recorded_seconds": 3.0197144179983297,
+    "files": {
+      "frames": "frames.csv",
+      "control": "control.csv",
+      "inputs": "inputs.csv",
+      "events": "events.csv",
+      "electrical": "electrical.csv",
+      "field": "field.csv"
+    },
+    "error": null,
+    "estimates": {
+      "method": "coil_model",
+      "model_version": "coil_model_v1 (thick-solenoid on-axis Fabry formula, 4-coil superposition, air core)",
+      "is_measured": false,
+      "electrical": {
+        "current": "bench table interpolation (exp.csv)",
+        "core_table": "without_core",
+        "core_stated": false,
+        "voltage": "not available"
+      },
+      "point": "particle position when pixel_size_um is known, else dish centre",
+      "pixel_size_um": null,
+      "bench_table": {
+        "version": "bench_table_v1 (exp.csv, Y- coil, 2026-10)",
+        "file": "magnetic force analysis/exp.csv",
+        "sha256": "95eac88fdddee2d50d4e6debbd53ca0570260b6403b3b89de0b37d43735460dd",
+        "field_unit": "mT",
+        "measured_on": "Y- coil only; applied to every coil (assumption: identical coils)",
+        "points": {
+          "without_core": 20,
+          "with_core": 20
+        },
+        "anomalies": [
+          "with_core: current 0.5 at duty 0.05 exceeds later values; excluded from interpolation (presumed transcription error, kept in raw)",
+          "with_core: current 0.9 at duty 0.1 exceeds later values; excluded from interpolation (presumed transcription error, kept in raw)"
+        ]
+      },
+      "coil_model": {
+        "version": "coil_model_v1 (thick-solenoid on-axis Fabry formula, 4-coil superposition, air core)",
+        "solenoid": {
+          "inner_radius_mm": 5.0,
+          "outer_radius_mm": 15.0,
+          "length_mm": 38.0,
+          "turns": 790
+        },
+        "coils": [
+          {
+            "name": "xplus",
+            "axis": [
+              1.0,
+              0.0
+            ],
+            "pole_face_to_centre_mm": 10.0
+          },
+          {
+            "name": "xminus",
+            "axis": [
+              -1.0,
+              0.0
+            ],
+            "pole_face_to_centre_mm": 10.0
+          },
+          {
+            "name": "yplus",
+            "axis": [
+              0.0,
+              1.0
+            ],
+            "pole_face_to_centre_mm": 10.0
+          },
+          {
+            "name": "yminus",
+            "axis": [
+              0.0,
+              -1.0
+            ],
+            "pole_face_to_centre_mm": 10.0
+          }
+        ],
+        "assumptions": [
+          "on-axis formula applied at the projection on each coil axis (off-axis fall-off ignored)",
+          "field of each coil points along its axis into the workspace (polarity not measured)",
+          "air-core formula; iron cores not modelled",
+          "coils identical; superposition linear in current"
+        ]
+      }
+    },
+    "time_reference": {
+      "t0_utc": "2026-11-14T11:38:46.248534+00:00",
+      "monotonic_clock": "time.perf_counter",
+      "note": "t_mono columns are seconds since t0_utc on the monotonic clock; t_utc = t0_utc + t_mono"
+    }
+  },
+  "field_model": {
+    "method": "coil_model",
+    "model_version": "coil_model_v1 (thick-solenoid on-axis Fabry formula, 4-coil superposition, air core)",
+    "is_measured": false,
+    "electrical": {
+      "current": "bench table interpolation (exp.csv)",
+      "core_table": "without_core",
+      "core_stated": false,
+      "voltage": "not available"
+    },
+    "point": "particle position when pixel_size_um is known, else dish centre",
+    "pixel_size_um": null,
+    "bench_table": {
+      "version": "bench_table_v1 (exp.csv, Y- coil, 2026-10)",
+      "file": "magnetic force analysis/exp.csv",
+      "sha256": "95eac88fdddee2d50d4e6debbd53ca0570260b6403b3b89de0b37d43735460dd",
+      "field_unit": "mT",
+      "measured_on": "Y- coil only; applied to every coil (assumption: identical coils)",
+      "points": {
+        "without_core": 20,
+        "with_core": 20
+      },
+      "anomalies": [
+        "with_core: current 0.5 at duty 0.05 exceeds later values; excluded from interpolation (presumed transcription error, kept in raw)",
+        "with_core: current 0.9 at duty 0.1 exceeds later values; excluded from interpolation (presumed transcription error, kept in raw)"
+      ]
+    },
+    "coil_model": {
+      "version": "coil_model_v1 (thick-solenoid on-axis Fabry formula, 4-coil superposition, air core)",
+      "solenoid": {
+        "inner_radius_mm": 5.0,
+        "outer_radius_mm": 15.0,
+        "length_mm": 38.0,
+        "turns": 790
+      },
+      "coils": [
+        {
+          "name": "xplus",
+          "axis": [
+            1.0,
+            0.0
+          ],
+          "pole_face_to_centre_mm": 10.0
+        },
+        {
+          "name": "xminus",
+          "axis": [
+            -1.0,
+            0.0
+          ],
+          "pole_face_to_centre_mm": 10.0
+        },
+        {
+          "name": "yplus",
+          "axis": [
+            0.0,
+            1.0
+          ],
+          "pole_face_to_centre_mm": 10.0
+        },
+        {
+          "name": "yminus",
+          "axis": [
+            0.0,
+            -1.0
+          ],
+          "pole_face_to_centre_mm": 10.0
+        }
+      ],
+      "assumptions": [
+        "on-axis formula applied at the projection on each coil axis (off-axis fall-off ignored)",
+        "field of each coil points along its axis into the workspace (polarity not measured)",
+        "air-core formula; iron cores not modelled",
+        "coils identical; superposition linear in current"
+      ]
+    }
+  }
+}

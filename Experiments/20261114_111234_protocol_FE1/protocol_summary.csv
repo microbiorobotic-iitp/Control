@@ -1,0 +1,14 @@
+id,type,seconds,dir,frames,dropped,ticks,lost_ticks,drift_px,jitter_px,direction_deg,coil,duty,rep,pre_s,pulse_s,post_s,aborted,start,disp_along_px,disp_perp_px,peak_speed_px_s,tail_speed_px_s,breakaway_s,u_mean_on,u_max,post_drift_along_px,skipped
+idle,idle,3.0,/home/lochan/btp/biobr/Control/Experiments/20261114_111234_protocol_FE1/20261114_111242_FE1_idle,138,0,138,0,2.498462327112416,0.856463817939566,,,,,,,,,,,,,,,,,,
+step_d180_u0.30_r1,step,,/home/lochan/btp/biobr/Control/Experiments/20261114_111234_protocol_FE1/20261114_111248_FE1_step_d180_u0.30_r1,108,0,108,0,,,180.0,xminus,0.3,1,0.5,1.5,1.5,,"[379.5297619047619, 103.42602040816327]",26.08000000000004,10.909999999999995,55.66559371378631,11.53396765059042,0.032100000000000684,0.29705106382978735,0.3,-4.740000000000009,
+step_d270_u0.30_r1,step,,/home/lochan/btp/biobr/Control/Experiments/20261114_111234_protocol_FE1/20261114_111254_FE1_step_d270_u0.30_r1,78,0,79,56,,,270.0,yminus,0.3,1,0.5,1.5,1.5,robot lost,"[359.49597423510465, 110.93236714975845]",31.760000000000034,7.779999999999929,255.45192854666516,53.960392738943014,0.036300000000000665,0.29182941176470584,0.3,,
+step_d000_u0.30_r1,step,,,,,,,,,0.0,,0.3,1,,,,,,,,,,,,,,no room
+step_d090_u0.30_r1,step,,,,,,,,,90.0,,0.3,1,,,,,,,,,,,,,,no room
+step_d000_u0.50_r1,step,,,,,,,,,0.0,,0.5,1,,,,,,,,,,,,,,no room
+step_d180_u0.50_r1,step,,,,,,,,,180.0,,0.5,1,,,,,,,,,,,,,,no room
+step_d090_u0.50_r1,step,,,,,,,,,90.0,,0.5,1,,,,,,,,,,,,,,no room
+step_d270_u0.50_r1,step,,,,,,,,,270.0,,0.5,1,,,,,,,,,,,,,,no room
+step_d000_u0.75_r1,step,,,,,,,,,0.0,,0.75,1,,,,,,,,,,,,,,no room
+step_d180_u0.75_r1,step,,,,,,,,,180.0,,0.75,1,,,,,,,,,,,,,,no room
+step_d090_u0.75_r1,step,,,,,,,,,90.0,,0.75,1,,,,,,,,,,,,,,no room
+step_d270_u0.75_r1,step,,,,,,,,,270.0,,0.75,1,,,,,,,,,,,,,,no room

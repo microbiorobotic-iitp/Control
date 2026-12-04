@@ -1,0 +1,46 @@
+{
+  "schema_version": "1.0",
+  "algorithm": "sha256",
+  "files": {
+    "control.csv": {
+      "bytes": 18623,
+      "sha256": "8980dd70fb0a2ddb5de72263a555cded960b70549b75546ee7433848a8fbb843"
+    },
+    "electrical.csv": {
+      "bytes": 22337,
+      "sha256": "6a408511a1aa9a9771b603313eb99319feaff05ce6c504df81c70d3a88879b36"
+    },
+    "events.csv": {
+      "bytes": 916,
+      "sha256": "7464656ff4664c9634cf0681beaf5c2abd461d685183281719622c4c1c4078f1"
+    },
+    "experiment.json": {
+      "bytes": 13972,
+      "sha256": "2a978b8444402b8eef94caf9e7dc89248edca7cebddc9003583f7486b69f8a92"
+    },
+    "field.csv": {
+      "bytes": 24280,
+      "sha256": "61d029d3dfa585882b4253c75062666694df4e673805f4cc3faa71f7f0a77c50"
+    },
+    "frames.csv": {
+      "bytes": 4507,
+      "sha256": "167ca6bd9c5ba4c5c1c1febfc609ed0a19b7bf85489cc35d8c8fa4a8cafbc475"
+    },
+    "inputs.csv": {
+      "bytes": 875,
+      "sha256": "1784d42a3a386efc5efac198eb928478e1768e9049063bd312fa365da0a7df2a"
+    },
+    "protocol.json": {
+      "bytes": 767,
+      "sha256": "fef25438be42b25749e4df4cd12e0f688f5d13d200a01b43c53d329229382005"
+    },
+    "recording_info.json": {
+      "bytes": 3685,
+      "sha256": "b0859ab20536e5b5593c6b83d09c5939ddb758d31933c6e9e421668da526b55f"
+    },
+    "video.mkv": {
+      "bytes": 26820154,
+      "sha256": "6e3b1b66b38339a03654e77d06bfc35d5428801cc31527f5c49637102f94f312"
+    }
+  }
+}

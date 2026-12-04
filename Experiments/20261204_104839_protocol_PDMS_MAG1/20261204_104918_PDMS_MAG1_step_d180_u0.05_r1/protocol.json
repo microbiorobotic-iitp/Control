@@ -1,0 +1,39 @@
+{
+  "protocol": "v1 (2026-11-14): idle, single-coil duty steps in 4 directions, duty ramp",
+  "case": {
+    "id": "step_d180_u0.05_r1",
+    "type": "step",
+    "direction_deg": 180.0,
+    "coil": "xminus",
+    "duty": 0.05,
+    "rep": 1,
+    "pre_s": 0.5,
+    "pulse_s": 1.0,
+    "post_s": 1.5
+  },
+  "particle": {
+    "R_px": 17.61229638877634,
+    "area_px2": 974.5,
+    "circularity": 0.8314357772260905,
+    "solidity": 0.9638792676892627,
+    "darkness": 100.0,
+    "background": 158.0,
+    "roi": [
+      352,
+      358,
+      48,
+      48
+    ]
+  },
+  "duty_slew": 5.0,
+  "pins": {
+    "xminus_dir": "D12",
+    "xminus": "D10",
+    "yminus_dir": "D7",
+    "yminus": "D11",
+    "yplus_dir": "D13",
+    "yplus": "D9",
+    "xplus_dir": "D2",
+    "xplus": "D3"
+  }
+}

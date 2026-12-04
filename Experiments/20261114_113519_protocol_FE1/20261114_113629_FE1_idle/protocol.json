@@ -1,0 +1,33 @@
+{
+  "protocol": "v1 (2026-11-14): idle, single-coil duty steps in 4 directions, duty ramp",
+  "case": {
+    "id": "idle",
+    "type": "idle",
+    "seconds": 3.0
+  },
+  "particle": {
+    "R_px": 6.469756566762653,
+    "area_px2": 131.5,
+    "circularity": 0.8781879196660836,
+    "solidity": 0.9669117647058824,
+    "darkness": 36.0,
+    "background": 115.0,
+    "roi": [
+      338,
+      64,
+      44,
+      44
+    ]
+  },
+  "duty_slew": 5.0,
+  "pins": {
+    "xminus_dir": "D12",
+    "xminus": "D10",
+    "yminus_dir": "D7",
+    "yminus": "D11",
+    "yplus_dir": "D13",
+    "yplus": "D9",
+    "xplus_dir": "D2",
+    "xplus": "D3"
+  }
+}

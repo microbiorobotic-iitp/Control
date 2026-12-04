@@ -1,0 +1,59 @@
+{
+  "A field strength vs velocity": {
+    "model": "linear",
+    "n": 1,
+    "disclaimer": "empirical fit to this dataset; the coefficients are not physical constants",
+    "error": "need at least 3 points, have 1",
+    "field_method": "coil_model",
+    "field_model_version": "coil_model_v1 (thick-solenoid on-axis Fabry formula, 4-coil superposition, air core)"
+  },
+  "B field strength vs displacement": {
+    "model": "linear",
+    "n": 1,
+    "disclaimer": "empirical fit to this dataset; the coefficients are not physical constants",
+    "error": "need at least 3 points, have 1",
+    "field_method": "coil_model",
+    "field_model_version": "coil_model_v1 (thick-solenoid on-axis Fabry formula, 4-coil superposition, air core)"
+  },
+  "C field strength vs acceleration": {
+    "model": "linear",
+    "n": 1,
+    "disclaimer": "empirical fit to this dataset; the coefficients are not physical constants",
+    "error": "need at least 3 points, have 1",
+    "field_method": "coil_model",
+    "field_model_version": "coil_model_v1 (thick-solenoid on-axis Fabry formula, 4-coil superposition, air core)"
+  },
+  "D field gradient vs acceleration": {
+    "model": "linear",
+    "n": 1,
+    "disclaimer": "empirical fit to this dataset; the coefficients are not physical constants",
+    "error": "need at least 3 points, have 1",
+    "field_method": "coil_model",
+    "field_model_version": "coil_model_v1 (thick-solenoid on-axis Fabry formula, 4-coil superposition, air core)"
+  },
+  "E coil current vs velocity": {
+    "model": "linear",
+    "n": 1,
+    "disclaimer": "empirical fit to this dataset; the coefficients are not physical constants",
+    "error": "need at least 3 points, have 1",
+    "field_method": "coil_model",
+    "field_model_version": "coil_model_v1 (thick-solenoid on-axis Fabry formula, 4-coil superposition, air core)"
+  },
+  "F PWM duty vs response (speed)": {
+    "model": "linear",
+    "n": 1,
+    "disclaimer": "empirical fit to this dataset; the coefficients are not physical constants",
+    "error": "need at least 3 points, have 1",
+    "field_method": "coil_model",
+    "field_model_version": "coil_model_v1 (thick-solenoid on-axis Fabry formula, 4-coil superposition, air core)"
+  },
+  "G field direction vs trajectory": {
+    "n": 1,
+    "mean_error_deg": 14.61029136288798,
+    "circular_std_deg": 0.0,
+    "within_30deg": 1.0
+  },
+  "H response under excitation sequences": {
+    "n": 1
+  }
+}

@@ -1,0 +1,149 @@
+[2026-11-14T11:38:46+00:00] plant: HARDWARE: arduino on /dev/ttyACM0 + camera; camera {'device_name': 'USB 2.0 Camera', 'index': 6, 'width': 640, 'height': 480, 'nominal_fps': 30.0, 'backend': 'V4L2'}
+[2026-11-14T11:38:46+00:00] protocol v1 (2026-11-14): idle, single-coil duty steps in 4 directions, duty ramp; PINS {'xminus_dir': 'D12', 'xminus': 'D10', 'yminus_dir': 'D7', 'yminus': 'D11', 'yplus_dir': 'D13', 'yplus': 'D9', 'xplus_dir': 'D2', 'xplus': 'D3'}; DUTY_SLEW 5.0; duties [0.03, 0.05, 0.07, 0.1]; pulse 1.0s pre 0.5s post 1.5s
+[2026-11-14T11:38:46+00:00] auto-selected blob area 128 px at (353, 82, 15, 13)
+[2026-11-14T11:38:47+00:00] tracker locked: {'R_px': 6.420368389804505, 'area_px2': 129.5, 'circularity': 0.8584183075890142, 'solidity': 0.9601449275362319, 'darkness': 36.0, 'background': 115.0, 'roi': [338, 67, 45, 43]}
+[2026-11-14T11:38:49+00:00] centring nudge 1: 270 deg, duty 0.04, 1.00 s -> moved 6 px
+[2026-11-14T11:38:53+00:00] centring nudge 2: 270 deg, duty 0.04, 1.00 s -> moved 5 px
+[2026-11-14T11:38:58+00:00] centring nudge 3: 270 deg, duty 0.04, 1.00 s -> moved 5 px
+[2026-11-14T11:39:01+00:00] centring nudge 4: 270 deg, duty 0.04, 1.00 s -> moved 5 px
+[2026-11-14T11:39:04+00:00] centring nudge 5: 270 deg, duty 0.04, 1.00 s -> moved 5 px
+[2026-11-14T11:39:07+00:00] centring nudge 6: 270 deg, duty 0.04, 1.00 s -> moved 5 px
+[2026-11-14T11:39:10+00:00] centring nudge 7: 270 deg, duty 0.04, 1.00 s -> moved 6 px
+[2026-11-14T11:39:13+00:00] centring nudge 8: 270 deg, duty 0.04, 1.00 s -> moved 5 px
+[2026-11-14T11:39:18+00:00] centring nudge 9: 270 deg, duty 0.04, 1.00 s -> moved 5 px
+[2026-11-14T11:39:22+00:00] centring nudge 10: 270 deg, duty 0.04, 1.00 s -> moved 6 px
+[2026-11-14T11:39:25+00:00] centring nudge 11: 270 deg, duty 0.04, 1.00 s -> moved 5 px
+[2026-11-14T11:39:28+00:00] centring nudge 12: 270 deg, duty 0.04, 1.00 s -> moved 5 px
+[2026-11-14T11:39:31+00:00] centring nudge 13: 270 deg, duty 0.04, 1.00 s -> moved 5 px
+[2026-11-14T11:39:34+00:00] centring nudge 14: 270 deg, duty 0.04, 1.00 s -> moved 5 px
+[2026-11-14T11:39:38+00:00] centring nudge 15: 270 deg, duty 0.04, 1.00 s -> moved 5 px
+[2026-11-14T11:39:40+00:00] centring nudge 16: 270 deg, duty 0.04, 1.00 s -> moved 5 px
+[2026-11-14T11:39:43+00:00] centring nudge 17: 270 deg, duty 0.04, 1.00 s -> moved 4 px
+[2026-11-14T11:39:45+00:00] centring nudge 18: 270 deg, duty 0.04, 1.00 s -> moved 6 px
+[2026-11-14T11:39:50+00:00] centring nudge 19: 270 deg, duty 0.04, 1.00 s -> moved 4 px
+[2026-11-14T11:39:50+00:00] centring stopped after 19 nudges; particle at (np.float64(360.0), np.float64(94.0))
+[2026-11-14T11:39:55+00:00] case idle: 139 frames, 0 dropped -> /home/lochan/btp/biobr/Control/Experiments/20261114_113838_protocol_FE1/20261114_113950_FE1_idle
+[2026-11-14T11:40:02+00:00] centring nudge 1: 270 deg, duty 0.04, 1.00 s -> moved 5 px
+[2026-11-14T11:40:04+00:00] centring nudge 2: 270 deg, duty 0.04, 1.00 s -> moved 5 px
+[2026-11-14T11:40:08+00:00] centring nudge 3: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:40:10+00:00] centring nudge 4: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:40:11+00:00] centring nudge 5: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:40:13+00:00] centring nudge 6: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:40:15+00:00] centring nudge 7: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:40:17+00:00] centring nudge 8: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:40:19+00:00] centring nudge 9: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:40:20+00:00] centring nudge 10: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:40:22+00:00] centring nudge 11: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:40:24+00:00] centring nudge 12: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:40:26+00:00] centring nudge 13: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:40:28+00:00] centring nudge 14: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:40:30+00:00] centring nudge 15: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:40:31+00:00] centring nudge 16: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:40:33+00:00] centring nudge 17: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:40:35+00:00] centring nudge 18: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:40:37+00:00] centring nudge 19: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:40:39+00:00] centring nudge 20: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:40:40+00:00] centring nudge 21: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:40:42+00:00] centring nudge 22: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:40:44+00:00] centring nudge 23: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:40:46+00:00] centring nudge 24: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:40:48+00:00] centring nudge 25: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:40:48+00:00] centring stopped after 25 nudges; particle at (np.float64(360.0), np.float64(89.0))
+[2026-11-14T11:40:51+00:00] case step_d270_u0.03_r1: 0 frames, 0 dropped -> /home/lochan/btp/biobr/Control/Experiments/20261114_113838_protocol_FE1/20261114_114048_FE1_step_d270_u0.03_r1
+[2026-11-14T11:40:55+00:00] case step_d180_u0.03_r1: 0 frames, 0 dropped -> /home/lochan/btp/biobr/Control/Experiments/20261114_113838_protocol_FE1/20261114_114052_FE1_step_d180_u0.03_r1
+[2026-11-14T11:40:58+00:00] case step_d000_u0.03_r1: 0 frames, 0 dropped -> /home/lochan/btp/biobr/Control/Experiments/20261114_113838_protocol_FE1/20261114_114055_FE1_step_d000_u0.03_r1
+[2026-11-14T11:40:59+00:00] no direction with >= 80 px of room for duty 0.03 (best 49); skipping this duty
+[2026-11-14T11:41:02+00:00] centring nudge 1: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:41:04+00:00] centring nudge 2: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:41:06+00:00] centring nudge 3: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:41:07+00:00] centring nudge 4: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:41:09+00:00] centring nudge 5: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:41:11+00:00] centring nudge 6: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:41:13+00:00] centring nudge 7: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:41:15+00:00] centring nudge 8: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:41:16+00:00] centring nudge 9: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:41:18+00:00] centring nudge 10: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:41:20+00:00] centring nudge 11: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:41:22+00:00] centring nudge 12: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:41:24+00:00] centring nudge 13: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:41:26+00:00] centring nudge 14: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:41:27+00:00] centring nudge 15: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:41:29+00:00] centring nudge 16: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:41:31+00:00] centring nudge 17: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:41:33+00:00] centring nudge 18: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:41:35+00:00] centring nudge 19: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:41:36+00:00] centring nudge 20: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:41:38+00:00] centring nudge 21: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:41:40+00:00] centring nudge 22: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:41:42+00:00] centring nudge 23: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:41:44+00:00] centring nudge 24: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:41:46+00:00] centring nudge 25: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:41:46+00:00] centring stopped after 25 nudges; particle at (np.float64(360.0), np.float64(89.0))
+[2026-11-14T11:41:49+00:00] case step_d270_u0.05_r1: 0 frames, 0 dropped -> /home/lochan/btp/biobr/Control/Experiments/20261114_113838_protocol_FE1/20261114_114146_FE1_step_d270_u0.05_r1
+[2026-11-14T11:41:52+00:00] case step_d180_u0.05_r1: 0 frames, 0 dropped -> /home/lochan/btp/biobr/Control/Experiments/20261114_113838_protocol_FE1/20261114_114149_FE1_step_d180_u0.05_r1
+[2026-11-14T11:41:56+00:00] case step_d000_u0.05_r1: 0 frames, 0 dropped -> /home/lochan/btp/biobr/Control/Experiments/20261114_113838_protocol_FE1/20261114_114153_FE1_step_d000_u0.05_r1
+[2026-11-14T11:41:57+00:00] no direction with >= 80 px of room for duty 0.05 (best 49); skipping this duty
+[2026-11-14T11:42:00+00:00] centring nudge 1: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:42:01+00:00] centring nudge 2: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:42:03+00:00] centring nudge 3: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:42:05+00:00] centring nudge 4: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:42:07+00:00] centring nudge 5: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:42:09+00:00] centring nudge 6: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:42:11+00:00] centring nudge 7: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:42:12+00:00] centring nudge 8: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:42:14+00:00] centring nudge 9: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:42:16+00:00] centring nudge 10: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:42:18+00:00] centring nudge 11: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:42:20+00:00] centring nudge 12: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:42:21+00:00] centring nudge 13: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:42:23+00:00] centring nudge 14: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:42:25+00:00] centring nudge 15: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:42:27+00:00] centring nudge 16: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:42:29+00:00] centring nudge 17: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:42:31+00:00] centring nudge 18: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:42:32+00:00] centring nudge 19: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:42:34+00:00] centring nudge 20: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:42:36+00:00] centring nudge 21: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:42:38+00:00] centring nudge 22: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:42:40+00:00] centring nudge 23: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:42:41+00:00] centring nudge 24: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:42:43+00:00] centring nudge 25: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:42:43+00:00] centring stopped after 25 nudges; particle at (np.float64(360.0), np.float64(89.0))
+[2026-11-14T11:42:46+00:00] case step_d270_u0.07_r1: 0 frames, 0 dropped -> /home/lochan/btp/biobr/Control/Experiments/20261114_113838_protocol_FE1/20261114_114243_FE1_step_d270_u0.07_r1
+[2026-11-14T11:42:50+00:00] case step_d180_u0.07_r1: 0 frames, 0 dropped -> /home/lochan/btp/biobr/Control/Experiments/20261114_113838_protocol_FE1/20261114_114247_FE1_step_d180_u0.07_r1
+[2026-11-14T11:42:54+00:00] case step_d000_u0.07_r1: 0 frames, 0 dropped -> /home/lochan/btp/biobr/Control/Experiments/20261114_113838_protocol_FE1/20261114_114251_FE1_step_d000_u0.07_r1
+[2026-11-14T11:42:55+00:00] no direction with >= 80 px of room for duty 0.07 (best 49); skipping this duty
+[2026-11-14T11:42:57+00:00] centring nudge 1: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:42:59+00:00] centring nudge 2: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:43:01+00:00] centring nudge 3: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:43:03+00:00] centring nudge 4: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:43:05+00:00] centring nudge 5: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:43:07+00:00] centring nudge 6: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:43:08+00:00] centring nudge 7: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:43:10+00:00] centring nudge 8: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:43:12+00:00] centring nudge 9: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:43:14+00:00] centring nudge 10: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:43:16+00:00] centring nudge 11: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:43:17+00:00] centring nudge 12: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:43:19+00:00] centring nudge 13: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:43:21+00:00] centring nudge 14: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:43:23+00:00] centring nudge 15: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:43:25+00:00] centring nudge 16: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:43:26+00:00] centring nudge 17: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:43:28+00:00] centring nudge 18: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:43:30+00:00] centring nudge 19: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:43:32+00:00] centring nudge 20: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:43:34+00:00] centring nudge 21: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:43:36+00:00] centring nudge 22: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:43:37+00:00] centring nudge 23: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:43:39+00:00] centring nudge 24: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:43:41+00:00] centring nudge 25: 270 deg, duty 0.04, 1.00 s -> moved 0 px
+[2026-11-14T11:43:41+00:00] centring stopped after 25 nudges; particle at (np.float64(360.0), np.float64(89.0))
+[2026-11-14T11:43:44+00:00] case step_d270_u0.10_r1: 0 frames, 0 dropped -> /home/lochan/btp/biobr/Control/Experiments/20261114_113838_protocol_FE1/20261114_114341_FE1_step_d270_u0.10_r1
+[2026-11-14T11:43:48+00:00] case step_d270_u0.10_r2: 0 frames, 0 dropped -> /home/lochan/btp/biobr/Control/Experiments/20261114_113838_protocol_FE1/20261114_114345_FE1_step_d270_u0.10_r2
+[2026-11-14T11:43:52+00:00] case step_d180_u0.10_r1: 0 frames, 0 dropped -> /home/lochan/btp/biobr/Control/Experiments/20261114_113838_protocol_FE1/20261114_114349_FE1_step_d180_u0.10_r1
+[2026-11-14T11:43:56+00:00] case step_d180_u0.10_r2: 0 frames, 0 dropped -> /home/lochan/btp/biobr/Control/Experiments/20261114_113838_protocol_FE1/20261114_114353_FE1_step_d180_u0.10_r2
+[2026-11-14T11:43:59+00:00] case step_d000_u0.10_r1: 0 frames, 0 dropped -> /home/lochan/btp/biobr/Control/Experiments/20261114_113838_protocol_FE1/20261114_114356_FE1_step_d000_u0.10_r1
+[2026-11-14T11:44:03+00:00] case step_d000_u0.10_r2: 0 frames, 0 dropped -> /home/lochan/btp/biobr/Control/Experiments/20261114_113838_protocol_FE1/20261114_114400_FE1_step_d000_u0.10_r2
+[2026-11-14T11:44:04+00:00] no direction with >= 80 px of room for duty 0.1 (best 49); skipping this duty
+[2026-11-14T11:44:11+00:00] case ramp_d270_u0.80: 0 frames, 0 dropped -> /home/lochan/btp/biobr/Control/Experiments/20261114_113838_protocol_FE1/20261114_114405_FE1_ramp_d270_u0.80

@@ -1,0 +1,11 @@
+[2026-11-14T11:12:41+00:00] plant: HARDWARE: arduino on /dev/ttyACM0 + camera; camera {'device_name': 'USB 2.0 Camera', 'index': 6, 'width': 640, 'height': 480, 'nominal_fps': 30.0, 'backend': 'V4L2'}
+[2026-11-14T11:12:41+00:00] protocol v1 (2026-11-14): idle, single-coil duty steps in 4 directions, duty ramp; PINS {'xminus_dir': 'D12', 'xminus': 'D10', 'yminus_dir': 'D7', 'yminus': 'D11', 'yplus_dir': 'D13', 'yplus': 'D9', 'xplus_dir': 'D2', 'xplus': 'D3'}; DUTY_SLEW 5.0; duties [0.3, 0.5, 0.75]; pulse 1.5s pre 0.5s post 1.5s
+[2026-11-14T11:12:41+00:00] auto-selected blob area 134 px at (370, 98, 15, 14)
+[2026-11-14T11:12:42+00:00] tracker locked: {'R_px': 8.02855852268747, 'area_px2': 202.5, 'circularity': 0.8824921211201955, 'solidity': 0.9759036144578314, 'darkness': 38.0, 'background': 157.0, 'roi': [355, 83, 45, 44]}
+[2026-11-14T11:12:47+00:00] case idle: 138 frames, 0 dropped -> /home/lochan/btp/biobr/Control/Experiments/20261114_111234_protocol_FE1/20261114_111242_FE1_idle
+[2026-11-14T11:12:51+00:00] case step_d180_u0.30_r1: 108 frames, 0 dropped -> /home/lochan/btp/biobr/Control/Experiments/20261114_111234_protocol_FE1/20261114_111248_FE1_step_d180_u0.30_r1
+[2026-11-14T11:12:56+00:00] case step_d270_u0.30_r1: 78 frames, 0 dropped, ABORTED: robot lost -> /home/lochan/btp/biobr/Control/Experiments/20261114_111234_protocol_FE1/20261114_111254_FE1_step_d270_u0.30_r1
+[2026-11-14T11:13:04+00:00] no direction with >= 80 px of room for duty 0.3 (best 0); skipping remaining cases at this duty
+[2026-11-14T11:13:12+00:00] no direction with >= 80 px of room for duty 0.5 (best 0); skipping remaining cases at this duty
+[2026-11-14T11:13:20+00:00] no direction with >= 80 px of room for duty 0.75 (best 0); skipping remaining cases at this duty
+[2026-11-14T11:13:28+00:00] ramp skipped: no room

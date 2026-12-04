@@ -1,0 +1,14 @@
+[2026-11-14T11:33:42+00:00] plant: HARDWARE: arduino on /dev/ttyACM0 + camera; camera {'device_name': 'USB 2.0 Camera', 'index': 6, 'width': 640, 'height': 480, 'nominal_fps': 30.0, 'backend': 'V4L2'}
+[2026-11-14T11:33:42+00:00] protocol v1 (2026-11-14): idle, single-coil duty steps in 4 directions, duty ramp; PINS {'xminus_dir': 'D12', 'xminus': 'D10', 'yminus_dir': 'D7', 'yminus': 'D11', 'yplus_dir': 'D13', 'yplus': 'D9', 'xplus_dir': 'D2', 'xplus': 'D3'}; DUTY_SLEW 5.0; duties [0.1, 0.2, 0.3, 0.5]; pulse 1.0s pre 0.5s post 1.5s
+[2026-11-14T11:33:42+00:00] auto-selected blob area 123 px at (357, 79, 14, 13)
+[2026-11-14T11:33:43+00:00] tracker locked: {'R_px': 6.282549314314218, 'area_px2': 124.0, 'circularity': 0.885044551476578, 'solidity': 0.9761904761904762, 'darkness': 38.0, 'background': 120.0, 'roi': [342, 64, 44, 43]}
+[2026-11-14T11:33:47+00:00] case idle: 138 frames, 0 dropped -> /home/lochan/btp/biobr/Control/Experiments/20261114_113334_protocol_FE1/20261114_113343_FE1_idle
+[2026-11-14T11:33:52+00:00] case step_d270_u0.10_r1: 93 frames, 0 dropped -> /home/lochan/btp/biobr/Control/Experiments/20261114_113334_protocol_FE1/20261114_113349_FE1_step_d270_u0.10_r1
+[2026-11-14T11:34:00+00:00] case step_d180_u0.10_r1: 93 frames, 0 dropped -> /home/lochan/btp/biobr/Control/Experiments/20261114_113334_protocol_FE1/20261114_113357_FE1_step_d180_u0.10_r1
+[2026-11-14T11:34:04+00:00] case step_d000_u0.10_r1: 92 frames, 0 dropped -> /home/lochan/btp/biobr/Control/Experiments/20261114_113334_protocol_FE1/20261114_113401_FE1_step_d000_u0.10_r1
+[2026-11-14T11:34:07+00:00] duty 0.1: predicted peak speed 157 px/s exceeds --max-speed 150; skipping this duty
+[2026-11-14T11:34:08+00:00] duty 0.2: predicted peak speed 314 px/s exceeds --max-speed 150; skipping this duty
+[2026-11-14T11:34:10+00:00] duty 0.3: predicted peak speed 471 px/s exceeds --max-speed 150; skipping this duty
+[2026-11-14T11:34:11+00:00] duty 0.5: predicted peak speed 785 px/s exceeds --max-speed 150; skipping this duty
+[2026-11-14T11:34:12+00:00] ramp maximum reduced to 0.10 to stay below --max-speed
+[2026-11-14T11:34:18+00:00] case ramp_d270_u0.10: 186 frames, 0 dropped -> /home/lochan/btp/biobr/Control/Experiments/20261114_113334_protocol_FE1/20261114_113412_FE1_ramp_d270_u0.10

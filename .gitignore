@@ -4,6 +4,6 @@ __pycache__/
 analysis/logs/
 experiments/
 logs/
-Experiments/
+Experiments/20261204_125331_1/video.mkv
 *.pkl
 .pytest_cache/

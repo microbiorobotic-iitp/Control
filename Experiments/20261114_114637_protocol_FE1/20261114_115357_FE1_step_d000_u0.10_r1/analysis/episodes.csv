@@ -1,0 +1,2 @@
+episode,frame_start,frame_end,t_start,t_end,duration_s,frames,detected,ctl_pwm_mag,ctl_pwm_max,ctl_dir_sp,duty_xplus,duty_xminus,duty_yplus,duty_yminus,est_b_mag_mT,est_grad_bmag_mT_mm,est_i_total_a,net_displacement_px,motion_direction_deg,mean_speed_px_s,peak_speed_px_s,mean_accel_px_s2,direction_error_deg
+1,16,46,433.22220,434.20220,0.98000,31,31,0.10000,0.10000,0.00000,0.10000,0.00000,0.00000,0.00000,0.24130,0.02924,0.07000,50.11038,14.61029,33.35945,104.73402,214.73169,14.61029

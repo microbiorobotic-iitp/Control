@@ -1,0 +1,23 @@
+{
+  "um_per_px": 23.319172199855377,
+  "sigma_um_per_px": 0.3845132068837053,
+  "p1_px": [
+    366.38655462184875,
+    86.05042016806723
+  ],
+  "p2_px": [
+    359.66386554621846,
+    128.4033613445378
+  ],
+  "distance_um": 1000.0,
+  "distance_sigma_um": 0.0,
+  "optical_config": "",
+  "source_experiment": "20261114_115410_FE1_ramp_d270_u0.18",
+  "frame_index": 163,
+  "created_utc": "2026-12-02T06:29:20+00:00",
+  "notes": "",
+  "method": "two-point manual, click sigma 0.5 px",
+  "px_per_um": 0.04288316889765932,
+  "relative_uncertainty": 0.016489144794174557,
+  "units": "um_per_px: micrometre per pixel; sigma: one standard deviation"
+}

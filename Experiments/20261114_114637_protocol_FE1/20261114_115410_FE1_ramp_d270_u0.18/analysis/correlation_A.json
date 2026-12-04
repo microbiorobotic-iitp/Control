@@ -1,0 +1,8 @@
+{
+  "model": "linear",
+  "n": 1,
+  "disclaimer": "empirical fit to this dataset; the coefficients are not physical constants",
+  "error": "need at least 3 points, have 1",
+  "field_method": "coil_model",
+  "field_model_version": "coil_model_v1 (thick-solenoid on-axis Fabry formula, 4-coil superposition, air core)"
+}

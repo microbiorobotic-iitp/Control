@@ -1,0 +1,38 @@
+{
+  "protocol": "v1 (2026-11-14): idle, single-coil duty steps in 4 directions, duty ramp",
+  "case": {
+    "id": "ramp_d270_u0.10",
+    "type": "ramp",
+    "direction_deg": 270.0,
+    "coil": "yminus",
+    "duty_max": 0.1,
+    "ramp_s": 4.0,
+    "pre_s": 0.5,
+    "post_s": 1.5
+  },
+  "particle": {
+    "R_px": 6.282549314314218,
+    "area_px2": 124.0,
+    "circularity": 0.885044551476578,
+    "solidity": 0.9761904761904762,
+    "darkness": 38.0,
+    "background": 120.0,
+    "roi": [
+      342,
+      64,
+      44,
+      43
+    ]
+  },
+  "duty_slew": 5.0,
+  "pins": {
+    "xminus_dir": "D12",
+    "xminus": "D10",
+    "yminus_dir": "D7",
+    "yminus": "D11",
+    "yplus_dir": "D13",
+    "yplus": "D9",
+    "xplus_dir": "D2",
+    "xplus": "D3"
+  }
+}
