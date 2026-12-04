@@ -1,0 +1,9 @@
+[2026-12-04T11:27:58+00:00] pixel size 21.875 um/px from operator-stated view width 14.0 mm over 640 px
+[2026-12-04T11:27:58+00:00] plant: HARDWARE: arduino on /dev/ttyACM0 + camera; camera {'device_name': 'USB 2.0 Camera', 'index': 4, 'width': 640, 'height': 480, 'nominal_fps': 30.0, 'backend': 'V4L2'}
+[2026-12-04T11:27:58+00:00] protocol v1 (2026-11-14): idle, single-coil duty steps in 4 directions, duty ramp; PINS {'xminus_dir': 'D12', 'xminus': 'D10', 'yminus_dir': 'D7', 'yminus': 'D11', 'yplus_dir': 'D13', 'yplus': 'D9', 'xplus_dir': 'D2', 'xplus': 'D3'}; DUTY_SLEW 5.0; duties [0.2, 0.4, 0.6, 0.8]; pulse 1.5s pre 0.5s post 1.5s
+[2026-12-04T11:27:58+00:00] threshold 107 = 0.7 x frame median 153 (--thresh-rel; follows exposure / lighting changes)
+[2026-12-04T11:27:59+00:00] tracker locked: {'R_px': 11.760342067595527, 'area_px2': 434.5, 'circularity': 0.2339269298583916, 'solidity': 0.5397412199630314, 'darkness': 80.0, 'background': 168.0, 'roi': [350, 355, 56, 56]}
+[2026-12-04T11:28:04+00:00] case idle: 138 frames, 0 dropped -> /home/lochan/btp/biobr/Control/Experiments/20261204_112750_protocol_PDMS_MAG1/20261204_112759_PDMS_MAG1_idle
+[2026-12-04T11:28:15+00:00] case step_d180_u0.20_r1: 108 frames, 0 dropped -> /home/lochan/btp/biobr/Control/Experiments/20261204_112750_protocol_PDMS_MAG1/20261204_112812_PDMS_MAG1_step_d180_u0.20_r1
+[2026-12-04T11:28:24+00:00] case step_d090_u0.20_r1: 108 frames, 0 dropped -> /home/lochan/btp/biobr/Control/Experiments/20261204_112750_protocol_PDMS_MAG1/20261204_112821_PDMS_MAG1_step_d090_u0.20_r1
+[2026-12-04T11:28:29+00:00] case step_d000_u0.20_r1: 108 frames, 0 dropped -> /home/lochan/btp/biobr/Control/Experiments/20261204_112750_protocol_PDMS_MAG1/20261204_112826_PDMS_MAG1_step_d000_u0.20_r1
