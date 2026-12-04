@@ -1,0 +1,1156 @@
+{
+  "protocol": "v1 (2026-11-14): idle, single-coil duty steps in 4 directions, duty ramp",
+  "particle_id": "PDMS_MAG1",
+  "shape": "spherical",
+  "particle": {
+    "R_px": 11.954962939989485,
+    "area_px2": 449.0,
+    "circularity": 0.18321946246485799,
+    "solidity": 0.5297233666862861,
+    "darkness": 80.0,
+    "background": 172.0,
+    "roi": [
+      352,
+      360,
+      50,
+      50
+    ]
+  },
+  "plant": "HARDWARE: arduino on /dev/ttyACM0 + camera",
+  "camera": {
+    "device_name": "USB 2.0 Camera",
+    "index": 4,
+    "width": 640,
+    "height": 480,
+    "nominal_fps": 30.0,
+    "backend": "V4L2"
+  },
+  "pins": {
+    "xminus_dir": "D12",
+    "xminus": "D10",
+    "yminus_dir": "D7",
+    "yminus": "D11",
+    "yplus_dir": "D13",
+    "yplus": "D9",
+    "xplus_dir": "D2",
+    "xplus": "D3"
+  },
+  "args": {
+    "hardware": true,
+    "sim": false,
+    "particle_id": "PDMS_MAG1",
+    "shape": "spherical",
+    "sample_id": "dish1",
+    "operator": "lab",
+    "duties": [
+      0.2,
+      0.3,
+      0.4
+    ],
+    "reps": 3,
+    "pulse": 1.0,
+    "pre": 0.5,
+    "post": 1.5,
+    "idle": 3.0,
+    "ramp_max": 0.8,
+    "ramp_seconds": 4.0,
+    "cases": [
+      "steps"
+    ],
+    "duty_slew": 5.0,
+    "margin": 25,
+    "min_room": 40.0,
+    "thresh": 110,
+    "min_area": 60.0,
+    "max_area": 6000.0,
+    "roi": [
+      352,
+      360,
+      50,
+      50
+    ],
+    "codec": "ffv1",
+    "port": null,
+    "camera_index": null,
+    "view_width_mm": 14.0,
+    "experiments_dir": null,
+    "recover": true,
+    "max_speed": 220.0,
+    "centre": false,
+    "centre_duty": 0.04,
+    "centre_tol": 60.0,
+    "yes": true
+  },
+  "cases": [
+    {
+      "id": "step_d090_u0.20_r1",
+      "type": "step",
+      "direction_deg": 90.0,
+      "coil": "yplus",
+      "duty": 0.2,
+      "rep": 1,
+      "pre_s": 0.5,
+      "pulse_s": 1.0,
+      "post_s": 1.5,
+      "dir": "/home/lochan/btp/biobr/Control/Experiments/20261204_110142_protocol_PDMS_MAG1/20261204_110159_PDMS_MAG1_step_d090_u0.20_r1",
+      "frames": 92,
+      "dropped": 0,
+      "aborted": null,
+      "start": [
+        379.6470588235294,
+        387.36178392925797
+      ],
+      "metrics": {
+        "ticks": 93,
+        "lost_ticks": 13,
+        "disp_along_px": 1.420000000000016,
+        "disp_perp_px": 1.009999999999991,
+        "peak_speed_px_s": 4.422224265998011,
+        "tail_speed_px_s": -0.01850949051248689,
+        "breakaway_s": null,
+        "u_mean_on": 0.19869354838709685,
+        "u_max": 0.2,
+        "post_drift_along_px": 7.139999999999986
+      }
+    },
+    {
+      "id": "step_d180_u0.20_r1",
+      "type": "step",
+      "direction_deg": 180.0,
+      "coil": "xminus",
+      "duty": 0.2,
+      "rep": 1,
+      "pre_s": 0.5,
+      "pulse_s": 1.0,
+      "post_s": 1.5,
+      "dir": "/home/lochan/btp/biobr/Control/Experiments/20261204_110142_protocol_PDMS_MAG1/20261204_110210_PDMS_MAG1_step_d180_u0.20_r1",
+      "frames": 93,
+      "dropped": 0,
+      "aborted": null,
+      "start": [
+        381.92974588938716,
+        380.6618086696562
+      ],
+      "metrics": {
+        "ticks": 92,
+        "lost_ticks": 0,
+        "disp_along_px": 2.930000000000007,
+        "disp_perp_px": 3.8600000000000136,
+        "peak_speed_px_s": 9.107332991835392,
+        "tail_speed_px_s": 3.291907372996098,
+        "breakaway_s": 0.2961999999999989,
+        "u_mean_on": 0.1987129032258065,
+        "u_max": 0.2,
+        "post_drift_along_px": -2.769999999999982
+      }
+    },
+    {
+      "id": "step_d000_u0.20_r1",
+      "type": "step",
+      "direction_deg": 0.0,
+      "coil": "xplus",
+      "duty": 0.2,
+      "rep": 1,
+      "pre_s": 0.5,
+      "pulse_s": 1.0,
+      "post_s": 1.5,
+      "dir": "/home/lochan/btp/biobr/Control/Experiments/20261204_110142_protocol_PDMS_MAG1/20261204_110221_PDMS_MAG1_step_d000_u0.20_r1",
+      "frames": 93,
+      "dropped": 0,
+      "aborted": null,
+      "start": [
+        383.7608695652174,
+        386.405415713196
+      ],
+      "metrics": {
+        "ticks": 93,
+        "lost_ticks": 0,
+        "disp_along_px": 4.930000000000007,
+        "disp_perp_px": 1.3999999999999788,
+        "peak_speed_px_s": 8.17868859752798,
+        "tail_speed_px_s": 5.177692522309452,
+        "breakaway_s": 0.19610000000000127,
+        "u_mean_on": 0.19881935483870974,
+        "u_max": 0.2,
+        "post_drift_along_px": -3.160000000000025
+      }
+    },
+    {
+      "id": "step_d180_u0.30_r1",
+      "type": "step",
+      "direction_deg": 180.0,
+      "coil": "xminus",
+      "duty": 0.3,
+      "rep": 1,
+      "pre_s": 0.5,
+      "pulse_s": 1.0,
+      "post_s": 1.5,
+      "dir": "/home/lochan/btp/biobr/Control/Experiments/20261204_110142_protocol_PDMS_MAG1/20261204_110240_PDMS_MAG1_step_d180_u0.30_r1",
+      "frames": 93,
+      "dropped": 0,
+      "aborted": null,
+      "start": [
+        393.7916131792897,
+        386.38254172015405
+      ],
+      "metrics": {
+        "ticks": 93,
+        "lost_ticks": 0,
+        "disp_along_px": 7.46999999999997,
+        "disp_perp_px": 0.6399999999999925,
+        "peak_speed_px_s": 17.0268028273537,
+        "tail_speed_px_s": 4.574020406739893,
+        "breakaway_s": 0.06810000000000116,
+        "u_mean_on": 0.29539032258064524,
+        "u_max": 0.3,
+        "post_drift_along_px": -4.890000000000043
+      }
+    },
+    {
+      "id": "step_d090_u0.30_r1",
+      "type": "step",
+      "direction_deg": 90.0,
+      "coil": "yplus",
+      "duty": 0.3,
+      "rep": 1,
+      "pre_s": 0.5,
+      "pulse_s": 1.0,
+      "post_s": 1.5,
+      "dir": "/home/lochan/btp/biobr/Control/Experiments/20261204_110142_protocol_PDMS_MAG1/20261204_110252_PDMS_MAG1_step_d090_u0.30_r1",
+      "frames": 93,
+      "dropped": 0,
+      "aborted": null,
+      "start": [
+        389.04405922715785,
+        388.6374142289635
+      ],
+      "metrics": {
+        "ticks": 93,
+        "lost_ticks": 10,
+        "disp_along_px": 2.7099999999999795,
+        "disp_perp_px": 1.0700000000000505,
+        "peak_speed_px_s": 7.187183168089783,
+        "tail_speed_px_s": 3.3506063431075135,
+        "breakaway_s": null,
+        "u_mean_on": 0.295640625,
+        "u_max": 0.3,
+        "post_drift_along_px": 1.2800000000000296
+      }
+    },
+    {
+      "id": "step_d090_u0.40_r1",
+      "type": "step",
+      "direction_deg": 90.0,
+      "coil": "yplus",
+      "duty": 0.4,
+      "rep": 1,
+      "pre_s": 0.5,
+      "pulse_s": 1.0,
+      "post_s": 1.5,
+      "dir": "/home/lochan/btp/biobr/Control/Experiments/20261204_110142_protocol_PDMS_MAG1/20261204_110311_PDMS_MAG1_step_d090_u0.40_r1",
+      "frames": 93,
+      "dropped": 0,
+      "aborted": null,
+      "start": [
+        381.23804143126176,
+        388.45499058380415
+      ],
+      "metrics": {
+        "ticks": 93,
+        "lost_ticks": 24,
+        "disp_along_px": 5.350000000000023,
+        "disp_perp_px": 0.30999999999999406,
+        "peak_speed_px_s": 4.5777758293191555,
+        "tail_speed_px_s": 1.3376379207232982,
+        "breakaway_s": null,
+        "u_mean_on": 0.38980312500000003,
+        "u_max": 0.4,
+        "post_drift_along_px": -2.67999999999995
+      }
+    },
+    {
+      "id": "step_d180_u0.40_r1",
+      "type": "step",
+      "direction_deg": 180.0,
+      "coil": "xminus",
+      "duty": 0.4,
+      "rep": 1,
+      "pre_s": 0.5,
+      "pulse_s": 1.0,
+      "post_s": 1.5,
+      "dir": "/home/lochan/btp/biobr/Control/Experiments/20261204_110142_protocol_PDMS_MAG1/20261204_110322_PDMS_MAG1_step_d180_u0.40_r1",
+      "frames": 93,
+      "dropped": 0,
+      "aborted": null,
+      "start": [
+        387.7691165553081,
+        387.4955456570156
+      ],
+      "metrics": {
+        "ticks": 93,
+        "lost_ticks": 4,
+        "disp_along_px": 7.769999999999982,
+        "disp_perp_px": 1.189999999999997,
+        "peak_speed_px_s": 19.84904096576853,
+        "tail_speed_px_s": 5.804876561275038,
+        "breakaway_s": 0.09590000000000032,
+        "u_mean_on": 0.38966129032258073,
+        "u_max": 0.4,
+        "post_drift_along_px": -5.590000000000032
+      }
+    },
+    {
+      "id": "step_d000_u0.40_r1",
+      "type": "step",
+      "direction_deg": 0.0,
+      "coil": "xplus",
+      "duty": 0.4,
+      "rep": 1,
+      "pre_s": 0.5,
+      "pulse_s": 1.0,
+      "post_s": 1.5,
+      "dir": "/home/lochan/btp/biobr/Control/Experiments/20261204_110142_protocol_PDMS_MAG1/20261204_110333_PDMS_MAG1_step_d000_u0.40_r1",
+      "frames": 92,
+      "dropped": 0,
+      "aborted": null,
+      "start": [
+        385.77392923649904,
+        389.34748603351954
+      ],
+      "metrics": {
+        "ticks": 93,
+        "lost_ticks": 1,
+        "disp_along_px": 12.259999999999991,
+        "disp_perp_px": 5.72999999999996,
+        "peak_speed_px_s": 19.468954248365964,
+        "tail_speed_px_s": 12.448707408246266,
+        "breakaway_s": 0.16400000000000148,
+        "u_mean_on": 0.3904225806451614,
+        "u_max": 0.4,
+        "post_drift_along_px": -5.7900000000000205
+      }
+    },
+    {
+      "id": "step_d270_u0.40_r1",
+      "type": "step",
+      "direction_deg": 270.0,
+      "coil": "yminus",
+      "duty": 0.4,
+      "rep": 1,
+      "pre_s": 0.5,
+      "pulse_s": 1.0,
+      "post_s": 1.5,
+      "dir": "/home/lochan/btp/biobr/Control/Experiments/20261204_110142_protocol_PDMS_MAG1/20261204_110344_PDMS_MAG1_step_d270_u0.40_r1",
+      "frames": 93,
+      "dropped": 0,
+      "aborted": null,
+      "start": [
+        380.1944142183533,
+        386.3667029379761
+      ],
+      "metrics": {
+        "ticks": 93,
+        "lost_ticks": 6,
+        "disp_along_px": 9.759999999999991,
+        "disp_perp_px": 3.890000000000045,
+        "peak_speed_px_s": 15.656312812075155,
+        "tail_speed_px_s": 9.449981668353152,
+        "breakaway_s": 0.09600000000000364,
+        "u_mean_on": 0.38942258064516144,
+        "u_max": 0.4,
+        "post_drift_along_px": -4.329999999999984
+      }
+    },
+    {
+      "id": "step_d090_u0.20_r2",
+      "type": "step",
+      "direction_deg": 90.0,
+      "coil": "yplus",
+      "duty": 0.2,
+      "rep": 2,
+      "pre_s": 0.5,
+      "pulse_s": 1.0,
+      "post_s": 1.5,
+      "dir": "/home/lochan/btp/biobr/Control/Experiments/20261204_110142_protocol_PDMS_MAG1/20261204_110355_PDMS_MAG1_step_d090_u0.20_r2",
+      "frames": 92,
+      "dropped": 0,
+      "aborted": null,
+      "start": [
+        383.9456384323641,
+        390.1626632954067
+      ],
+      "metrics": {
+        "ticks": 93,
+        "lost_ticks": 17,
+        "disp_along_px": 2.5300000000000296,
+        "disp_perp_px": 0.7400000000000097,
+        "peak_speed_px_s": 6.660831620180639,
+        "tail_speed_px_s": 1.0586822399734144,
+        "breakaway_s": null,
+        "u_mean_on": 0.19872903225806457,
+        "u_max": 0.2,
+        "post_drift_along_px": -0.7400000000000091
+      }
+    },
+    {
+      "id": "step_d180_u0.20_r2",
+      "type": "step",
+      "direction_deg": 180.0,
+      "coil": "xminus",
+      "duty": 0.2,
+      "rep": 2,
+      "pre_s": 0.5,
+      "pulse_s": 1.0,
+      "post_s": 1.5,
+      "dir": "/home/lochan/btp/biobr/Control/Experiments/20261204_110142_protocol_PDMS_MAG1/20261204_110406_PDMS_MAG1_step_d180_u0.20_r2",
+      "frames": 92,
+      "dropped": 0,
+      "aborted": null,
+      "start": [
+        384.02656477438137,
+        388.3737263464338
+      ],
+      "metrics": {
+        "ticks": 92,
+        "lost_ticks": 0,
+        "disp_along_px": 1.9499999999999886,
+        "disp_perp_px": 0.2699999999999814,
+        "peak_speed_px_s": 6.7887249449067895,
+        "tail_speed_px_s": 0.5718885481515625,
+        "breakaway_s": null,
+        "u_mean_on": 0.1987129032258065,
+        "u_max": 0.2,
+        "post_drift_along_px": -2.75
+      }
+    },
+    {
+      "id": "step_d000_u0.20_r2",
+      "type": "step",
+      "direction_deg": 0.0,
+      "coil": "xplus",
+      "duty": 0.2,
+      "rep": 2,
+      "pre_s": 0.5,
+      "pulse_s": 1.0,
+      "post_s": 1.5,
+      "dir": "/home/lochan/btp/biobr/Control/Experiments/20261204_110142_protocol_PDMS_MAG1/20261204_110418_PDMS_MAG1_step_d000_u0.20_r2",
+      "frames": 93,
+      "dropped": 0,
+      "aborted": null,
+      "start": null,
+      "metrics": {
+        "ticks": 92,
+        "lost_ticks": 0,
+        "disp_along_px": 1.8100000000000023,
+        "disp_perp_px": 2.4799999999999613,
+        "peak_speed_px_s": 5.984204856148303,
+        "tail_speed_px_s": 3.0939956359108085,
+        "breakaway_s": null,
+        "u_mean_on": 0.19872258064516135,
+        "u_max": 0.2,
+        "post_drift_along_px": -3.6000000000000227
+      }
+    },
+    {
+      "id": "step_d270_u0.20_r2",
+      "type": "step",
+      "direction_deg": 270.0,
+      "coil": "yminus",
+      "duty": 0.2,
+      "rep": 2,
+      "pre_s": 0.5,
+      "pulse_s": 1.0,
+      "post_s": 1.5,
+      "dir": "/home/lochan/btp/biobr/Control/Experiments/20261204_110142_protocol_PDMS_MAG1/20261204_110429_PDMS_MAG1_step_d270_u0.20_r2",
+      "frames": 93,
+      "dropped": 0,
+      "aborted": null,
+      "start": [
+        384.88577586206895,
+        387.19755747126436
+      ],
+      "metrics": {
+        "ticks": 93,
+        "lost_ticks": 19,
+        "disp_along_px": 3.0600000000000023,
+        "disp_perp_px": 1.410000000000025,
+        "peak_speed_px_s": 5.568439637736749,
+        "tail_speed_px_s": 0.4116554791043099,
+        "breakaway_s": null,
+        "u_mean_on": 0.19869677419354845,
+        "u_max": 0.2,
+        "post_drift_along_px": -4.319999999999993
+      }
+    },
+    {
+      "id": "step_d180_u0.30_r2",
+      "type": "step",
+      "direction_deg": 180.0,
+      "coil": "xminus",
+      "duty": 0.3,
+      "rep": 2,
+      "pre_s": 0.5,
+      "pulse_s": 1.0,
+      "post_s": 1.5,
+      "dir": "/home/lochan/btp/biobr/Control/Experiments/20261204_110142_protocol_PDMS_MAG1/20261204_110440_PDMS_MAG1_step_d180_u0.30_r2",
+      "frames": 92,
+      "dropped": 0,
+      "aborted": null,
+      "start": [
+        394.6835670622078,
+        387.46673858324345
+      ],
+      "metrics": {
+        "ticks": 93,
+        "lost_ticks": 2,
+        "disp_along_px": 4.220000000000027,
+        "disp_perp_px": 1.3299999999999847,
+        "peak_speed_px_s": 11.328613542254667,
+        "tail_speed_px_s": 4.744328760236224,
+        "breakaway_s": 0.03599999999997294,
+        "u_mean_on": 0.2953935483870968,
+        "u_max": 0.3,
+        "post_drift_along_px": 0.37000000000000455
+      }
+    },
+    {
+      "id": "step_d090_u0.30_r2",
+      "type": "step",
+      "direction_deg": 90.0,
+      "coil": "yplus",
+      "duty": 0.3,
+      "rep": 2,
+      "pre_s": 0.5,
+      "pulse_s": 1.0,
+      "post_s": 1.5,
+      "dir": "/home/lochan/btp/biobr/Control/Experiments/20261204_110142_protocol_PDMS_MAG1/20261204_110451_PDMS_MAG1_step_d090_u0.30_r2",
+      "frames": 92,
+      "dropped": 0,
+      "aborted": null,
+      "start": [
+        388.56752537080405,
+        389.19867291178764
+      ],
+      "metrics": {
+        "ticks": 92,
+        "lost_ticks": 25,
+        "disp_along_px": 3.5100000000000477,
+        "disp_perp_px": 2.0400000000000205,
+        "peak_speed_px_s": 6.175373668244902,
+        "tail_speed_px_s": 0.3902577538207778,
+        "breakaway_s": null,
+        "u_mean_on": 0.2955129032258065,
+        "u_max": 0.3,
+        "post_drift_along_px": -0.8799999999999955
+      }
+    },
+    {
+      "id": "step_d090_u0.40_r2",
+      "type": "step",
+      "direction_deg": 90.0,
+      "coil": "yplus",
+      "duty": 0.4,
+      "rep": 2,
+      "pre_s": 0.5,
+      "pulse_s": 1.0,
+      "post_s": 1.5,
+      "dir": "/home/lochan/btp/biobr/Control/Experiments/20261204_110142_protocol_PDMS_MAG1/20261204_110510_PDMS_MAG1_step_d090_u0.40_r2",
+      "frames": 92,
+      "dropped": 0,
+      "aborted": null,
+      "start": [
+        382.4749199573106,
+        386.43792244752757
+      ],
+      "metrics": {
+        "ticks": 93,
+        "lost_ticks": 12,
+        "disp_along_px": 4.139999999999986,
+        "disp_perp_px": 1.30000000000001,
+        "peak_speed_px_s": 8.128808382696358,
+        "tail_speed_px_s": 1.508946117043969,
+        "breakaway_s": 0.3550999999999931,
+        "u_mean_on": 0.3910870967741936,
+        "u_max": 0.4,
+        "post_drift_along_px": -4.270000000000039
+      }
+    },
+    {
+      "id": "step_d180_u0.40_r2",
+      "type": "step",
+      "direction_deg": 180.0,
+      "coil": "xminus",
+      "duty": 0.4,
+      "rep": 2,
+      "pre_s": 0.5,
+      "pulse_s": 1.0,
+      "post_s": 1.5,
+      "dir": "/home/lochan/btp/biobr/Control/Experiments/20261204_110142_protocol_PDMS_MAG1/20261204_110521_PDMS_MAG1_step_d180_u0.40_r2",
+      "frames": 93,
+      "dropped": 0,
+      "aborted": null,
+      "start": [
+        382.62745098039215,
+        389.6065359477124
+      ],
+      "metrics": {
+        "ticks": 92,
+        "lost_ticks": 0,
+        "disp_along_px": 3.680000000000007,
+        "disp_perp_px": 3.0499999999999545,
+        "peak_speed_px_s": 10.983634745786427,
+        "tail_speed_px_s": 3.3000984121290657,
+        "breakaway_s": 0.16420000000002233,
+        "u_mean_on": 0.3897741935483872,
+        "u_max": 0.4,
+        "post_drift_along_px": -5.420000000000016
+      }
+    },
+    {
+      "id": "step_d000_u0.40_r2",
+      "type": "step",
+      "direction_deg": 0.0,
+      "coil": "xplus",
+      "duty": 0.4,
+      "rep": 2,
+      "pre_s": 0.5,
+      "pulse_s": 1.0,
+      "post_s": 1.5,
+      "dir": "/home/lochan/btp/biobr/Control/Experiments/20261204_110142_protocol_PDMS_MAG1/20261204_110533_PDMS_MAG1_step_d000_u0.40_r2",
+      "frames": 93,
+      "dropped": 0,
+      "aborted": null,
+      "start": [
+        387.16295471417965,
+        385.38567186340015
+      ],
+      "metrics": {
+        "ticks": 93,
+        "lost_ticks": 0,
+        "disp_along_px": 15.689999999999998,
+        "disp_perp_px": 7.2099999999999795,
+        "peak_speed_px_s": 23.524745745872067,
+        "tail_speed_px_s": 19.08454446545139,
+        "breakaway_s": 0.1636000000000024,
+        "u_mean_on": 0.3904935483870969,
+        "u_max": 0.4,
+        "post_drift_along_px": -4.779999999999973
+      }
+    },
+    {
+      "id": "step_d270_u0.40_r2",
+      "type": "step",
+      "direction_deg": 270.0,
+      "coil": "yminus",
+      "duty": 0.4,
+      "rep": 2,
+      "pre_s": 0.5,
+      "pulse_s": 1.0,
+      "post_s": 1.5,
+      "dir": "/home/lochan/btp/biobr/Control/Experiments/20261204_110142_protocol_PDMS_MAG1/20261204_110544_PDMS_MAG1_step_d270_u0.40_r2",
+      "frames": 93,
+      "dropped": 0,
+      "aborted": null,
+      "start": [
+        386.63481722765107,
+        388.4267100977199
+      ],
+      "metrics": {
+        "ticks": 93,
+        "lost_ticks": 18,
+        "disp_along_px": 5.430000000000007,
+        "disp_perp_px": 0.47000000000003056,
+        "peak_speed_px_s": 9.980561763940992,
+        "tail_speed_px_s": 0.6391190200404202,
+        "breakaway_s": 0.22800000000000864,
+        "u_mean_on": 0.3896741935483872,
+        "u_max": 0.4,
+        "post_drift_along_px": -4.920000000000016
+      }
+    },
+    {
+      "id": "step_d180_u0.30_r3",
+      "type": "step",
+      "direction_deg": 180.0,
+      "coil": "xminus",
+      "duty": 0.3,
+      "rep": 3,
+      "pre_s": 0.5,
+      "pulse_s": 1.0,
+      "post_s": 1.5,
+      "dir": "/home/lochan/btp/biobr/Control/Experiments/20261204_110142_protocol_PDMS_MAG1/20261204_110603_PDMS_MAG1_step_d180_u0.30_r3",
+      "frames": 93,
+      "dropped": 0,
+      "aborted": null,
+      "start": [
+        394.66095033940695,
+        383.5148267238299
+      ],
+      "metrics": {
+        "ticks": 93,
+        "lost_ticks": 3,
+        "disp_along_px": 5.010000000000048,
+        "disp_perp_px": 1.5799999999999847,
+        "peak_speed_px_s": 14.152281091944133,
+        "tail_speed_px_s": 4.912414974486899,
+        "breakaway_s": 0.1641999999999939,
+        "u_mean_on": 0.29547741935483873,
+        "u_max": 0.3,
+        "post_drift_along_px": 1.2699999999999818
+      }
+    },
+    {
+      "id": "step_d090_u0.30_r3",
+      "type": "step",
+      "direction_deg": 90.0,
+      "coil": "yplus",
+      "duty": 0.3,
+      "rep": 3,
+      "pre_s": 0.5,
+      "pulse_s": 1.0,
+      "post_s": 1.5,
+      "dir": "/home/lochan/btp/biobr/Control/Experiments/20261204_110142_protocol_PDMS_MAG1/20261204_110614_PDMS_MAG1_step_d090_u0.30_r3",
+      "frames": 93,
+      "dropped": 0,
+      "aborted": null,
+      "start": [
+        390.3477954144621,
+        388.27513227513225
+      ],
+      "metrics": {
+        "ticks": 93,
+        "lost_ticks": 13,
+        "disp_along_px": 2.6100000000000136,
+        "disp_perp_px": 1.8899999999999864,
+        "peak_speed_px_s": 10.79776837982293,
+        "tail_speed_px_s": 1.4400423693313618,
+        "breakaway_s": 0.4241000000000099,
+        "u_mean_on": 0.29535483870967744,
+        "u_max": 0.3,
+        "post_drift_along_px": -1.3199999999999932
+      }
+    },
+    {
+      "id": "step_d000_u0.30_r3",
+      "type": "step",
+      "direction_deg": 0.0,
+      "coil": "xplus",
+      "duty": 0.3,
+      "rep": 3,
+      "pre_s": 0.5,
+      "pulse_s": 1.0,
+      "post_s": 1.5,
+      "dir": "/home/lochan/btp/biobr/Control/Experiments/20261204_110142_protocol_PDMS_MAG1/20261204_110625_PDMS_MAG1_step_d000_u0.30_r3",
+      "frames": 92,
+      "dropped": 0,
+      "aborted": null,
+      "start": [
+        396.9380530973451,
+        385.8141592920354
+      ],
+      "metrics": {
+        "ticks": 93,
+        "lost_ticks": 0,
+        "disp_along_px": 3.0300000000000296,
+        "disp_perp_px": 2.8999999999999773,
+        "peak_speed_px_s": 8.945612046422259,
+        "tail_speed_px_s": 2.5526928309173953,
+        "breakaway_s": 0.164100000000019,
+        "u_mean_on": 0.2955645161290323,
+        "u_max": 0.3,
+        "post_drift_along_px": 0.6599999999999682
+      }
+    },
+    {
+      "id": "step_d270_u0.30_r3",
+      "type": "step",
+      "direction_deg": 270.0,
+      "coil": "yminus",
+      "duty": 0.3,
+      "rep": 3,
+      "pre_s": 0.5,
+      "pulse_s": 1.0,
+      "post_s": 1.5,
+      "dir": "/home/lochan/btp/biobr/Control/Experiments/20261204_110142_protocol_PDMS_MAG1/20261204_110636_PDMS_MAG1_step_d270_u0.30_r3",
+      "frames": 92,
+      "dropped": 0,
+      "aborted": null,
+      "start": [
+        391.5071530758226,
+        384.42489270386267
+      ],
+      "metrics": {
+        "ticks": 92,
+        "lost_ticks": 7,
+        "disp_along_px": 5.430000000000007,
+        "disp_perp_px": 1.499999999999999,
+        "peak_speed_px_s": 9.164718064531977,
+        "tail_speed_px_s": 4.208615009112024,
+        "breakaway_s": 0.3919999999999959,
+        "u_mean_on": 0.29550645161290323,
+        "u_max": 0.3,
+        "post_drift_along_px": -1.240000000000009
+      }
+    },
+    {
+      "id": "step_d090_u0.40_r3",
+      "type": "step",
+      "direction_deg": 90.0,
+      "coil": "yplus",
+      "duty": 0.4,
+      "rep": 3,
+      "pre_s": 0.5,
+      "pulse_s": 1.0,
+      "post_s": 1.5,
+      "dir": "/home/lochan/btp/biobr/Control/Experiments/20261204_110142_protocol_PDMS_MAG1/20261204_110648_PDMS_MAG1_step_d090_u0.40_r3",
+      "frames": 93,
+      "dropped": 0,
+      "aborted": null,
+      "start": [
+        374.08360128617363,
+        389.3979992854591
+      ],
+      "metrics": {
+        "ticks": 92,
+        "lost_ticks": 7,
+        "disp_along_px": 2.9399999999999977,
+        "disp_perp_px": 2.290000000000021,
+        "peak_speed_px_s": 7.092302648225692,
+        "tail_speed_px_s": 3.21281464254106,
+        "breakaway_s": null,
+        "u_mean_on": 0.38994193548387107,
+        "u_max": 0.4,
+        "post_drift_along_px": -2.170000000000016
+      }
+    },
+    {
+      "id": "step_d180_u0.40_r3",
+      "type": "step",
+      "direction_deg": 180.0,
+      "coil": "xminus",
+      "duty": 0.4,
+      "rep": 3,
+      "pre_s": 0.5,
+      "pulse_s": 1.0,
+      "post_s": 1.5,
+      "dir": "/home/lochan/btp/biobr/Control/Experiments/20261204_110142_protocol_PDMS_MAG1/20261204_110659_PDMS_MAG1_step_d180_u0.40_r3",
+      "frames": 93,
+      "dropped": 0,
+      "aborted": null,
+      "start": [
+        381.2155997056659,
+        389.8535688005887
+      ],
+      "metrics": {
+        "ticks": 93,
+        "lost_ticks": 2,
+        "disp_along_px": 10.339999999999975,
+        "disp_perp_px": 4.620000000000005,
+        "peak_speed_px_s": 25.93583800008794,
+        "tail_speed_px_s": 6.910954369871027,
+        "breakaway_s": 0.09600000000000364,
+        "u_mean_on": 0.39013125000000004,
+        "u_max": 0.4,
+        "post_drift_along_px": -4.579999999999984
+      }
+    },
+    {
+      "id": "step_d000_u0.40_r3",
+      "type": "step",
+      "direction_deg": 0.0,
+      "coil": "xplus",
+      "duty": 0.4,
+      "rep": 3,
+      "pre_s": 0.5,
+      "pulse_s": 1.0,
+      "post_s": 1.5,
+      "dir": "/home/lochan/btp/biobr/Control/Experiments/20261204_110142_protocol_PDMS_MAG1/20261204_110710_PDMS_MAG1_step_d000_u0.40_r3",
+      "frames": 93,
+      "dropped": 0,
+      "aborted": null,
+      "start": [
+        384.88527653213754,
+        384.3512705530643
+      ],
+      "metrics": {
+        "ticks": 93,
+        "lost_ticks": 1,
+        "disp_along_px": 9.5,
+        "disp_perp_px": 7.689999999999998,
+        "peak_speed_px_s": 14.57680250783081,
+        "tail_speed_px_s": 11.594624695835611,
+        "breakaway_s": 0.0998000000000161,
+        "u_mean_on": 0.39049677419354856,
+        "u_max": 0.4,
+        "post_drift_along_px": -5.7900000000000205
+      }
+    },
+    {
+      "id": "step_d270_u0.40_r3",
+      "type": "step",
+      "direction_deg": 270.0,
+      "coil": "yminus",
+      "duty": 0.4,
+      "rep": 3,
+      "pre_s": 0.5,
+      "pulse_s": 1.0,
+      "post_s": 1.5,
+      "dir": "/home/lochan/btp/biobr/Control/Experiments/20261204_110142_protocol_PDMS_MAG1/20261204_110721_PDMS_MAG1_step_d270_u0.40_r3",
+      "frames": 93,
+      "dropped": 0,
+      "aborted": null,
+      "start": [
+        385.9076526857984,
+        389.38704930095656
+      ],
+      "metrics": {
+        "ticks": 93,
+        "lost_ticks": 10,
+        "disp_along_px": 8.29000000000002,
+        "disp_perp_px": 2.6399999999999864,
+        "peak_speed_px_s": 14.78400134092832,
+        "tail_speed_px_s": 5.7265298984065645,
+        "breakaway_s": 0.16399999999998727,
+        "u_mean_on": 0.3897709677419356,
+        "u_max": 0.4,
+        "post_drift_along_px": -4.529999999999973
+      }
+    },
+    {
+      "id": "step_d270_u0.20_r1",
+      "type": "step",
+      "direction_deg": 270.0,
+      "duty": 0.2,
+      "rep": 1,
+      "skipped": "no room",
+      "metrics": {}
+    },
+    {
+      "id": "step_d000_u0.30_r1",
+      "type": "step",
+      "direction_deg": 0.0,
+      "duty": 0.3,
+      "rep": 1,
+      "skipped": "no room",
+      "metrics": {}
+    },
+    {
+      "id": "step_d270_u0.30_r1",
+      "type": "step",
+      "direction_deg": 270.0,
+      "duty": 0.3,
+      "rep": 1,
+      "skipped": "no room",
+      "metrics": {}
+    },
+    {
+      "id": "step_d000_u0.30_r2",
+      "type": "step",
+      "direction_deg": 0.0,
+      "duty": 0.3,
+      "rep": 2,
+      "skipped": "no room",
+      "metrics": {}
+    },
+    {
+      "id": "step_d270_u0.30_r2",
+      "type": "step",
+      "direction_deg": 270.0,
+      "duty": 0.3,
+      "rep": 2,
+      "skipped": "no room",
+      "metrics": {}
+    },
+    {
+      "id": "step_d000_u0.20_r3",
+      "type": "step",
+      "direction_deg": 0.0,
+      "duty": 0.2,
+      "rep": 3,
+      "skipped": "no room",
+      "metrics": {}
+    },
+    {
+      "id": "step_d180_u0.20_r3",
+      "type": "step",
+      "direction_deg": 180.0,
+      "duty": 0.2,
+      "rep": 3,
+      "skipped": "no room",
+      "metrics": {}
+    },
+    {
+      "id": "step_d090_u0.20_r3",
+      "type": "step",
+      "direction_deg": 90.0,
+      "duty": 0.2,
+      "rep": 3,
+      "skipped": "no room",
+      "metrics": {}
+    },
+    {
+      "id": "step_d270_u0.20_r3",
+      "type": "step",
+      "direction_deg": 270.0,
+      "duty": 0.2,
+      "rep": 3,
+      "skipped": "no room",
+      "metrics": {}
+    }
+  ],
+  "fits": {
+    "all": {
+      "n": 27,
+      "linear": {
+        "K": 14.718113036944866,
+        "R2": 0.1857541152750819
+      },
+      "square": {
+        "K": 41.39372176774977,
+        "R2": 0.23418035254761238
+      }
+    },
+    "dir_0": {
+      "n": 6,
+      "linear_K": 30.263532474973193,
+      "square_K": 84.68865076318615,
+      "points": [
+        [
+          0.2,
+          5.177692522309452
+        ],
+        [
+          0.4,
+          12.448707408246266
+        ],
+        [
+          0.2,
+          3.0939956359108085
+        ],
+        [
+          0.4,
+          19.08454446545139
+        ],
+        [
+          0.3,
+          2.5526928309173953
+        ],
+        [
+          0.4,
+          11.594624695835611
+        ]
+      ]
+    },
+    "dir_90": {
+      "n": 8,
+      "linear_K": 5.043452966136641,
+      "square_K": 14.164834906914075,
+      "points": [
+        [
+          0.2,
+          -0.01850949051248689
+        ],
+        [
+          0.3,
+          3.3506063431075135
+        ],
+        [
+          0.4,
+          1.3376379207232982
+        ],
+        [
+          0.2,
+          1.0586822399734144
+        ],
+        [
+          0.3,
+          0.3902577538207778
+        ],
+        [
+          0.4,
+          1.508946117043969
+        ],
+        [
+          0.3,
+          1.4400423693313618
+        ],
+        [
+          0.4,
+          3.21281464254106
+        ]
+      ]
+    },
+    "dir_180": {
+      "n": 8,
+      "linear_K": 13.793205016841554,
+      "square_K": 38.330482305863846,
+      "points": [
+        [
+          0.2,
+          3.291907372996098
+        ],
+        [
+          0.3,
+          4.574020406739893
+        ],
+        [
+          0.4,
+          5.804876561275038
+        ],
+        [
+          0.2,
+          0.5718885481515625
+        ],
+        [
+          0.3,
+          4.744328760236224
+        ],
+        [
+          0.4,
+          3.3000984121290657
+        ],
+        [
+          0.3,
+          4.912414974486899
+        ],
+        [
+          0.4,
+          6.910954369871027
+        ]
+      ]
+    },
+    "dir_270": {
+      "n": 5,
+      "linear_K": 12.575684972581184,
+      "square_K": 33.823612299101455,
+      "points": [
+        [
+          0.4,
+          9.449981668353152
+        ],
+        [
+          0.2,
+          0.4116554791043099
+        ],
+        [
+          0.4,
+          0.6391190200404202
+        ],
+        [
+          0.3,
+          4.208615009112024
+        ],
+        [
+          0.4,
+          5.7265298984065645
+        ]
+      ]
+    },
+    "suggestion": {
+      "ACTUATOR_LAW": "square",
+      "K_PLANT": 41.4,
+      "note": "steady speed (last 0.5 s of the pulse) vs duty, single-coil pushes; re-check with more repetitions"
+    }
+  },
+  "run_dir": "/home/lochan/btp/biobr/Control/Experiments/20261204_110142_protocol_PDMS_MAG1"
+}

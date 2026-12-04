@@ -1,0 +1,64 @@
+{
+  "columns": [
+    "frame_index",
+    "source_frame_index",
+    "segment",
+    "t_mono",
+    "t_utc",
+    "status",
+    "confidence",
+    "manual",
+    "cx_px",
+    "cy_px",
+    "area_px2",
+    "perimeter_px",
+    "equiv_diameter_px",
+    "circularity",
+    "solidity",
+    "major_axis_px",
+    "minor_axis_px",
+    "orientation_deg",
+    "aspect_ratio",
+    "eccentricity",
+    "feret_max_px",
+    "feret_min_px",
+    "cx_um",
+    "cy_um",
+    "area_um2",
+    "perimeter_um",
+    "equiv_diameter_um",
+    "major_axis_um",
+    "minor_axis_um",
+    "feret_max_um",
+    "feret_min_um"
+  ],
+  "params": {
+    "learn_frames": 10,
+    "max_speed_px_s": null,
+    "dark_margin": 12.0,
+    "tracker": "tracker.RobotTracker (offline)"
+  },
+  "seeds": [
+    {
+      "frame_index": 0,
+      "roi": [
+        343,
+        362,
+        50,
+        50
+      ]
+    }
+  ],
+  "coverage": {
+    "frames": 200,
+    "tracked": 200,
+    "full": 199,
+    "partial": 0,
+    "absent": 0,
+    "manual_seeds": 1
+  },
+  "um_per_px": null,
+  "calibration": null,
+  "particle_shape_initial": "spherical",
+  "note": "positions in image px (y down); um columns only when a calibration was set; absent frames are NaN, never interpolated"
+}
