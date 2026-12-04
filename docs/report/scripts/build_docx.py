@@ -201,7 +201,7 @@ r.font.size = Pt(13); r.font.color.rgb = GREYTXT
 doc.add_paragraph()
 p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
 r = p.add_run('Repository: microbiorobotic-iitp/Control, branch feature/teleop-control (commits 87acd36, 6cc6881)\n'
-              'Work period: 29 October to 14 November 2026      Report date: 3 December 2026')
+              'Work period: 29 October to 4 December 2026      Report date: 4 December 2026')
 r.font.size = Pt(10.5)
 doc.add_paragraph()
 p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -219,7 +219,7 @@ H1('Contents')
 for line in ['1  Summary', '2  Hardware setup', '3  Software architecture of the control stack', '4  Teleoperation: Xbox controller, keyboard and CLI',
              '5  Safety design', '6  Plant identification and the improved velocity controller', '7  The two-application platform',
              '8  Experiment GUI', '9  Synchronised recording and the standard dataset', '10  Electrical and magnetic-field estimates; dataset validation',
-             '11  Evaluation GUI', '12  Standard particle characterisation protocol', '13  Experiment campaign on the iron particle FE1',
+             '11  Evaluation GUI', '12  Standard particle characterisation protocol', '13  Experiment campaign on the PDMS microparticle (PDMS_MAG1)',
              '14  Software verification', '15  Limitations and what is not yet verified', '16  Next steps (phase 9)', '17  References',
              'Appendix A  How to run everything', 'Appendix B  Repository layout']:
     pp = doc.add_paragraph(line); pp.paragraph_format.space_after = Pt(2)
@@ -238,14 +238,14 @@ B([('Control stack (first part). ', 'One command pipeline now serves an Xbox con
     'integrity check, pixel calibration, offline tracking, kinematics, particle geometry, correlation with estimated field and current, '
     'cross-experiment comparison and report export. Both applications share one dataset format.'),
    ('Standard test protocol. ', 'A scripted protocol (`protocol.py`) characterises any particle the same way: idle baseline, single-coil duty steps '
-    'and a duty ramp, each case saved as a standard experiment. It was run on an iron particle (FE1) and produced 14 valid experiments '
-    '(364 MB, 0 frames lost), which were analysed end to end in the Evaluation GUI.')])
+    'and a duty ramp, each case saved as a standard experiment. It was run on the magnetic PDMS microparticle (PDMS_MAG1) with a 14 mm field-of-view scale and '
+    'produced 219 valid experiments (0 frames lost), analysed end to end in the Evaluation GUI.')])
 
 T(['Area', 'Result', 'Evidence'], [
     ['Velocity control on hardware', '`pid2` RMSE 12.1 px/s vs 26.9 px/s for the legacy PID (40 px/s step, 6 runs each); settles in 0.3 s', 'logs/hwtest/step_*.csv, Section 6'],
-    ['Plant identification', 'Grey particle: v = 870 u^2 (induced moment); iron fragment: about 1900 u (linear), 0.3 s stick', 'logs/hwtest/sweep_*.csv, drive_test_*.csv'],
+    ['Plant identification', 'Test particle (Oct 2026): v = 870 u^2 (induced moment), time constant < 0.05 s', 'logs/hwtest/sweep_*.csv'],
     ['Recording', 'FFV1 lossless video plus 6 CSV streams; every control row aligned to the frame it used (0.00 ms offset by construction)', 'Section 9, tests'],
-    ['FE1 campaign', '12 steps + idle + ramp, all valid; per-coil gain +X about 250, -Y about 120, -X about 6 px/s per unit duty; breakaway duty 0.033', 'Experiments/20261114_114637_protocol_FE1'],
+    ['PDMS_MAG1 campaign', '219 valid experiments with a 14 mm scale; speed 0.12 mm/s at duty 0.2 to 2.2 mm/s at 1.0 (+X), v ~ u^1.5-1.9, repeatable within 10-15 %; a restoring well that stiffened about 4x over 40 min', 'Experiments/20261204_*_PDMS_MAG1, Chapter 13'],
     ['Software tests', '187 automated tests pass (simulator, GUI offscreen, recording, validation, analysis)', '`python -m pytest`'],
     ['Code size', 'about 16 600 lines of Python in the repository (existing and new)', 'git ls-files'],
 ], widths=[3.2, 8.5, 4.5], caption='Main results at a glance.')
@@ -253,10 +253,10 @@ T(['Area', 'Result', 'Evidence'], [
 H2('What has and has not been verified on hardware')
 T(['Verified on the real rig', 'Software only (simulator, webcam or offline)'], [
     ['Arduino Firmata link, pin-to-coil map (pulse test), microscope capture by name', 'Magnetic-field and coil-current values (model estimates, no probe or current sensor yet)'],
-    ['Open-loop pulses with video (iron fragment, grey particle, FE1)', 'Pixel-to-micrometre scale (no calibration target photographed yet)'],
-    ['Closed-loop velocity steps for all controllers (grey particle)', 'COMSOL field-map import (tested on a synthetic export)'],
-    ['Joystick and GUI driving with live feed', 'Velocity mode on FE1 (K_PLANT not re-identified for this particle)'],
-    ['Full protocol run with recording, validation and offline analysis (FE1)', '+Y coil response on FE1 (skipped: no room at the rest position)'],
+    ['Open-loop pulses with video and the full PDMS_MAG1 protocol campaign', 'Graticule calibration (the 14 mm field width is operator-stated)'],
+    ['Closed-loop velocity steps for all controllers (October grey test particle)', 'COMSOL field-map import (tested on a synthetic export)'],
+    ['Joystick and GUI driving with live feed', 'Velocity mode on PDMS_MAG1 (K_PLANT not set for this particle; the response drifted)'],
+    ['Recording, validation and offline analysis of 219 PDMS_MAG1 experiments', '-Y response above duty 0.4 (no room below the rest position)'],
 ], widths=[8, 8], caption='Scope of verification.')
 
 # =====================================================================================================
@@ -273,25 +273,23 @@ T(['Coil', 'PWM pin', 'DIR pin', 'How it was verified'], [
     ['+X', 'D3', 'D2', 'pinmap pulse: 12 px toward +X (7 deg off axis)'],
     ['-X', 'D10', 'D12', 'pinmap pulse: 13 px toward -X (3 deg off axis); was configured as -Y before'],
     ['+Y', 'D9', 'D13', 'pinmap pulse: 10 px toward +Y (19 deg off axis)'],
-    ['-Y', 'D11', 'D7', 'no motion with the weak grey particle; the iron particle FE1 later moved strongly toward -Y on this channel'],
+    ['-Y', 'D11', 'D7', 'no motion in the pin test; PDMS_MAG1 later moved toward -Y on this channel (runs 2, 3, 5, 6)'],
 ], widths=[1.5, 1.8, 1.8, 11], caption='Coil pin assignment in `config.PINS`.')
 P('Arduino PWM runs at the Firmata default of about 490 Hz, so only PWM-capable pins can drive coils. The microscope is found by its V4L2 name '
   '("USB 2.0 Camera") because its index changes each time it is re-plugged. The serial port falls back to the only /dev/ttyACM* or /dev/ttyUSB* present.')
 
 H2('2.2  Microscope view and the particle used in the campaign')
-F('fe1_view.png', 'Raw lossless frame from the FE1 idle experiment. The particle rests near the top of the frame, next to the dark meniscus band. '
-  'Coil sides are taken from the measured push directions (the -Y coil moves the particle down the image).', width=13.5)
-F('fe1_crop.png', 'Close-up of FE1: radius about 6.3 px, grey level 37 on a background of 117, circularity 0.89 (values the protocol stores in each `protocol.json`).', width=9)
+F('pdms_view_coils.png', 'Raw lossless frame with the PDMS microparticle at its rest position near the bottom of the view. Coil sides are taken from the measured '
+  'push directions (the -Y coil moves the particle down the image).', width=13.5)
 
 H2('2.3  Bench issues found during testing')
 B(['**USB resets.** The microscope re-enumerated about 68 times during one day (USB device number 68). In one protocol run the camera froze silently and '
    'the Arduino dropped with a serial I/O error. Fix in software: camera-stall detection that cuts the coils and stops the run. Fix on the bench (pending): '
    'separate root USB ports or a powered hub.',
-   '**Meniscus.** The liquid surface pulls the particle back to a rest position near the top edge within seconds. This makes the response strongly '
-   'position dependent and left no room for +Y steps.',
-   '**Coil asymmetry at the rest position.** The -X coil barely moves FE1 (about 6 px/s per unit duty), while +X gives about 250. This is most likely '
-   'distance (the particle sits far from the -X coil), but the -X channel current should be checked.',
-   '**Pixel scale.** No calibration target has been photographed yet, so all lengths are in pixels.'])
+   '**Restoring well.** The particle returns to a rest position near the bottom edge after every push (most likely the meniscus). This limits room for '
+   '-Y pushes and makes long pushes position dependent (13.3).',
+   '**Dish drift.** The well became about 4x stiffer within 40 minutes, probably from evaporation (13.4). The liquid level should be kept constant during a session.',
+   '**Pixel scale.** The operator-stated 14 mm field width gives 21.875 um/px; a graticule photograph would turn this into a measured calibration.'])
 
 # =====================================================================================================
 H1('3  Software architecture of the control stack')
@@ -366,12 +364,12 @@ P('The legacy law computes a correction M in px/s and divides it by the plant ga
   'gain is 2.2e-6 duty per px/s, so a 35 px/s error changes the duty by less than 0.0001. The controller is therefore open loop with a guessed gain. '
   'On the rig it applied duty 0.211 in every run and gave 79 px/s in one direction and 20 px/s in the other for the same 40 px/s setpoint.')
 H2('6.2  Measured plant')
-F('drive_test_frames.png', 'First drive on the real rig (29 Oct 2026): iron fragment, two 1 s pulses at duty 0.10, recorded with the microscope.')
+P('The controller work was done on 29 October 2026 with an earlier grey test particle (radius about 25 px), before the platform and the PDMS microparticle '
+  'campaign existed. Its measurements come from `hwtest.py` logs rather than standard experiment folders, so the plots in this chapter are drawn from those logs.')
 T(['Object', 'Law', 'Gain', 'Dynamics', 'Source'], [
-    ['Iron fragment', 'linear: v = K u', 'K about 1900 px/s per unit duty (180 to 200 px/s at 0.10)', '0.3 s stick before breakaway, about 0.1 s to 90 % speed; 60 to 80 px/s drift back after the pulse', 'logs/drive_test_*.csv'],
-    ['Grey particle', 'square: v = K u^2', 'K = 870', 'time constant < 0.05 s, breakaway near duty 0.1, meniscus pull up to about 40 px/s', 'logs/hwtest/sweep_*.csv'],
+    ['Grey test particle (Oct 2026)', 'square: v = K u^2', 'K = 870', 'time constant < 0.05 s, breakaway near duty 0.1, meniscus pull up to about 40 px/s', 'logs/hwtest/sweep_*.csv'],
 ], widths=[2.2, 2.4, 3.6, 5.2, 3], caption='Identified plant behaviour.')
-F('grey_sweep.png', 'Open-loop sweep on the grey particle. The square law matches the expected physics: for an induced moment the force scales with '
+F('grey_sweep.png', 'Open-loop sweep on the October grey test particle. The square law matches the expected physics: for an induced moment the force scales with '
   'the gradient of B squared, hence with current squared.', width=11)
 H2('6.3  The new controller `pid2`')
 P('`pid2` is a PID in actuator units, tuned with the SIMC rules (Skogestad 2003) from the identified first-order-plus-dead-time model '
@@ -388,7 +386,7 @@ P('The research controllers from the papers (ADRC with an extended state observe
   'sliding-mode, Liu 2023) run on the same linearised input, and their nominal gain now comes from the measured plant.')
 H2('6.4  Hardware comparison')
 P('Protocol: `hwtest.py step`, 40 px/s step for 2 s, directions alternating between image-left (meniscus helps) and image-right (meniscus resists), '
-  'robot started between x = 256 and 352 px, grey particle.')
+  'robot started between x = 256 and 352 px, October grey test particle.')
 F('controller_rmse.png', 'Whole-run RMSE of the speed on the rig. `pid2` with the EMA estimator is the best and most consistent configuration.', width=13)
 F('controller_traces.png', 'Recorded velocity steps. The legacy PID overshoots to 2x the setpoint when the meniscus helps and stays low when it resists; '
   '`pid2` settles near 40 px/s in both directions.')
@@ -482,7 +480,7 @@ T(['Quantity (laptop webcam, 4 s with one pause)', 'Value'], [
     ['tick time minus grab time of its frame', '0.00 ms (was -32.7 ms before the fix)'],
     ['FFV1 encode time / size', 'about 6 ms per frame; about 9 MB/s'],
 ], widths=[9, 7], caption='Timing measured on real camera hardware (phase 2).')
-P('On the microscope, the 14 FE1 experiments were recorded the same way with 0 frames lost.')
+P('On the microscope, all 219 PDMS_MAG1 experiments were recorded the same way with 0 frames dropped.')
 
 # =====================================================================================================
 H1('10  Electrical and magnetic-field estimates; dataset validation')
@@ -499,104 +497,134 @@ T(['Quantity', 'How it is estimated'], [
 P('The validator (`shared/data_schema/validate.py`, also a GUI button and a CLI) checks the hashes in the manifest, that the video decodes with the same '
   'frame count as `frames.csv`, strictly increasing timestamps and counters, control rows never stamped before their frame, duties in [0, 1], a complete '
   'recorder lifecycle, and one-to-one alignment of the estimate streams with control rows. A tampered byte, a truncated file or a missing video are '
-  'all detected (tests). All 14 FE1 experiments validate as OK.')
+  'all detected (tests). All 219 PDMS_MAG1 experiments validate as OK.')
 BREAK()
 
 # =====================================================================================================
 H1('11  Evaluation GUI')
-P('Start: `python evaluation_gui/main.py --all Experiments/<run folder>`. The left panel lists the loaded experiments with their integrity state; '
-  'the right side has eleven tabs. All screenshots in this section show real data: the FE1 run of 14 November with the +X step at duty 0.10 selected.')
+P('Start: `python evaluation_gui/main.py --all Experiments/20261204_105118_protocol_PDMS_MAG1`. The left panel lists the loaded experiments with their '
+  'integrity state; the right side has eleven tabs. **Every screenshot and every plot in this chapter and in Chapter 13 was produced by the Evaluation GUI itself** '
+  'on the PDMS_MAG1 datasets (script `docs/report/scripts/shots_eval_pdms.py` drives the GUI and saves each tab). The showcase experiment is the +X push at '
+  'duty 0.6 from run 2.')
 H2('11.1  Video')
-F('eval_video.png', 'Frame-accurate player: frame index, t_mono, UTC, segment, camera counter and the control state of that frame. The offline track is overlaid (red path, contour).')
+F('pdms_eval_video.png', 'Frame-accurate player on the raw lossless video: frame index, t_mono, UTC, segment, camera counter and the control state of that frame. '
+  'The offline track (path and contour) is overlaid on the display only.')
 H2('11.2  Calibration')
-F('eval_calibration.png', 'Calibration tab: two points on a known length give micrometres per pixel with an uncertainty (0.5 px click error). '
-  'Calibrations can be saved to the experiment or to a library for reuse with the same optics.')
-P('Not yet used on real data because no calibration target has been photographed. Every analysis falls back to pixels and says so.')
+F('pdms_eval_calibration.png', 'Calibration tab: two points on a known length give micrometres per pixel. Here the two points span the full frame width (640 px) '
+  'and the length is the operator-stated 14 mm field width: 21.875 um/px. The calibration is saved in a library for reuse with the same optics.')
+P('The +-0.024 um/px shown comes only from the 0.5 px click uncertainty. The 14 mm width itself was stated, not measured with a graticule, so its own uncertainty '
+  'is not included.')
 H2('11.3  Tracking')
-F('eval_tracking.png', 'Offline tracking: box on a frame, track forward, correct and re-track from any frame, coverage counts and per-frame geometry. '
-  '93 of 93 frames tracked for this case.')
-P('The offline tracker reuses the live `RobotTracker`. Per frame it stores centroid, area, perimeter, equivalent diameter, circularity, solidity, '
-  'fitted ellipse axes and orientation, aspect ratio, eccentricity and Feret diameters, plus a status (full / partial / absent / manual) and a confidence.')
-NOTE('While preparing this report, a 44 px selection box around FE1 failed on every frame because it took in the dark meniscus band next to the particle. '
-     'A tight box (24 px) tracked 93 of 93 frames. For small dark particles near the meniscus, draw the box tightly. A threshold-seeded start (already used '
-     'by the live tracker) should be added to the offline tracker.', 'Usage finding. ')
+F('pdms_eval_tracking.png', 'Offline tracking of the showcase experiment: 108 of 108 frames tracked (107 full contour), with per-frame geometry.')
+P('The offline tracker reuses the live `RobotTracker`. Per frame it stores centroid, area, perimeter, equivalent diameter, circularity, solidity, fitted '
+  'ellipse axes and orientation, aspect ratio, eccentricity and Feret diameters, plus a status and a confidence. On four PDMS_MAG1 videos the offline and live '
+  'positions agreed to a median 0.05 px (about 1 um), at most 0.3 px.')
 H2('11.4  Motion')
-F('eval_motion.png', 'Motion tab: trajectory coloured by coil state, speed with the duty overlaid, acceleration and direction of motion against the command. '
-  'Summary: 88 px path, mean speed 50.5 px/s while the coil is on, peak 110 px/s.')
-P('Kinematics use `t_mono` (never the nominal frame rate); gaps longer than 3 median frame intervals break the differentiation. Positions come from the '
-  'offline track when present, otherwise from the live tracker in `control.csv`.')
+F('pdms_eval_motion.png', 'Motion tab in micrometres: trajectory coloured by coil state, speed with the duty overlaid, acceleration, and direction of motion against the command.')
+P('Kinematics use `t_mono` (never the nominal frame rate); gaps longer than 3 median frame intervals break the differentiation. Positions come from the offline '
+  'track when present, otherwise from the live tracker in `control.csv`.')
 H2('11.5  Geometry')
-F('eval_geometry.png', 'Geometry over time: area, equivalent diameter, circularity, aspect ratio and orientation, with coil-on periods shaded.')
+F('pdms_eval_geometry.png', 'Geometry over time for the same push: area, equivalent diameter, circularity, aspect ratio and orientation, with the coil-on period shaded. '
+  'The shape stays constant while the particle moves, a useful check that the tracker follows the same object.')
 H2('11.6  Correlation')
-F('eval_correlation.png', 'Correlation tab on the ramp experiment: duty against particle speed, frame level, power-law fit y = 1183 u^1.43 '
-  '(exponent 95 % CI 1.32 to 1.54, R^2 0.85, n 122). The curved residuals show that one power law does not capture the rise near the coil: '
-  'the response depends on position as well as duty.')
-P('Eight preset analyses (A to H): duty, estimated current, |B| and gradient against speed; field direction against motion direction (circular statistics); '
-  'response per excitation episode; and a free x-y choice. Fits: linear, proportional, quadratic and power law with 95 % confidence intervals and residuals. '
-  'Every fitted coefficient is reported as "empirical for these datasets, not a physical constant", and field axes are marked as estimates.')
+F('pdms_eval_correlation.png', 'Correlation tab on the run-2 ramp (+Y coil, duty 0 to 1.0 over 6 s): frame-level duty against speed with a power-law fit and its residuals.')
+P('Within one ramp the fit gives an exponent of 1.00 (95 % CI 0.93 to 1.07, R^2 0.81), and the residuals curve upward at high duty. That differs from the step '
+  'experiments (13.2) because during a ramp the particle is also climbing out of its restoring well, so speed lags duty. Every fitted coefficient is labelled by '
+  'the GUI as empirical for the dataset, not a physical constant.')
 H2('11.7  Comparison')
-F('eval_comparison.png', 'Comparison across the 14 experiments: one row per experiment (or per pulse), grouped statistics with 95 % CI, and plots by group and series '
-  '(here mean speed vs duty, one line per direction; the 0.091 point is the ramp case\'s mean duty).')
+P('The Comparison tab builds one row per experiment (or per pulse), computes grouped statistics with 95 % confidence intervals and plots any metric against duty, '
+  'estimated current or estimated field, one series per direction or particle. Its plots for PDMS_MAG1 are the main results in Chapter 13.')
 H2('11.8  Export, Recording, Metadata and Integrity')
-F('eval_export.png', 'Export tab: motion / episode / fit CSVs, figures as PNG and SVG, and a Markdown experiment report, all written to `analysis/`.')
-F('eval_integrity.png', 'Integrity tab: validator result (manifest hashes, frame counts, timestamps, alignment) for the selected experiment.')
-P('The Recording tab shows `recording_info.json` (codec, lossless flag, frames, drops, segments). The Metadata tab shows `experiment.json` as a tree, '
-  'including the config snapshot and the field-model assumptions.')
+F('pdms_eval_export.png', 'Export tab: motion, episode and fit CSVs, figures as PNG and SVG, and a Markdown experiment report, all written to the experiment\'s `analysis/` folder.')
+F('pdms_eval_integrity.png', 'Integrity tab: validator result (manifest hashes, frame counts, timestamps, alignment). All 219 PDMS_MAG1 experiments are valid.')
+F('pdms_eval_metadata.png', 'Metadata tab: `experiment.json` as a tree, including the pixel size, coil configuration, config snapshot and field-model assumptions.')
 
 # =====================================================================================================
+BREAK()
 H1('12  Standard particle characterisation protocol')
-P('Goal: every particle (the iron particle now, the group\'s own magnetic microparticles later) gets the same scripted, fully recorded set of tests. '
-  'Results then do not depend on who ran the rig and can be compared directly in the Evaluation GUI. `protocol.py` drives exactly the pipeline the '
-  'Experiment GUI uses and writes one standard experiment per case.')
-CODE(['python protocol.py --hardware --particle-id FE1 --shape irregular --sample-id dish1 --operator <name> --yes'])
+P('Goal: every particle gets the same scripted, fully recorded set of tests, so results do not depend on who ran the rig and can be compared directly in the '
+  'Evaluation GUI. `protocol.py` drives exactly the pipeline the Experiment GUI uses and writes one standard experiment per case. The PDMS_MAG1 runs used:')
+CODE(['python protocol.py --hardware --particle-id PDMS_MAG1 --shape spherical --sample-id dish1 --yes \\',
+      '    --duties 0.2 0.3 0.4 0.5 0.6 0.8 1.0 --reps 3 --pulse 1.5 --ramp-max 1.0 --ramp-seconds 6 \\',
+      '    --roi 352 360 50 50 --thresh-rel 0.70 --margin 25 --min-room 50 --view-width-mm 14'])
 T(['Case', 'Stimulus', 'Measures'], [
     ['idle', 'coils off, 3 s', 'tracker jitter, drift, baseline'],
-    ['step_dDDD_uU.UU_rN', 'one coil (0 / 90 / 180 / 270 deg) at duty U for 1 s, with 0.5 s before and 1.5 s after', 'peak and steady speed, breakaway time, direction fidelity, drift back after the pulse'],
-    ['ramp_dDDD_uU.UU', 'duty ramped from 0 to U over 4 s toward the direction with most room', 'breakaway duty and the speed-vs-duty curve in one record'],
+    ['step_dDDD_uU.UU_rN', 'one coil (0 / 90 / 180 / 270 deg) at duty U for the pulse length, with 0.5 s before and the post time after', 'mean and peak speed, breakaway time, direction fidelity, drift back after the pulse'],
+    ['ramp_dDDD_uU.UU', 'duty ramped from 0 to U toward the direction with most room', 'breakaway duty and the speed-vs-duty curve in one record'],
 ], widths=[3.5, 6.5, 6], caption='Protocol v1 cases.')
 B(['**Scheduling:** lowest duty first; within a duty the direction with most free room runs first, so the next case brings the particle back.',
-   '**Room check:** required room = margin + 1.3 x predicted peak speed x pulse length; duties whose predicted speed exceeds the limit are skipped.',
+   '**Room check:** required room = margin + 1.3 x predicted peak speed x pulse length; a case without room is skipped and recorded as skipped.',
    '**Recovery:** if the particle is lost, re-select it; failing that, pull with the opposite coil while watching the camera. Recovery is never recorded as a case.',
    '**Watchdog:** particle not visible for 0.3 s, within the margin of the edge, or camera stalled: coils off, case aborted.',
-   '**Outputs:** `protocol_log.txt`, `protocol_summary.csv/json` (one row per case, plus a linear and square-law fit per direction with a suggested `ACTUATOR_LAW` / `K_PLANT`), and the experiment folders.'])
-P('Four runs were needed to make the protocol robust on the real rig. Each failure became a fix:')
-T(['Run', 'What happened', 'Fix'], [
-    ['1', '-Y at duty 0.3 pulled the particle out of view in 0.2 s; all later cases skipped', 'start at low duties, speed-predicted room, recovery and re-selection'],
-    ['2', 'tracker would not lock next to the dark meniscus band (Otsu seed picked the band)', 'dark-threshold seeding with retries'],
-    ['3', 'USB bus reset: camera froze silently, Arduino dropped, cases with 0 frames', 'camera-stall detection, safe stop, summary always written'],
-    ['4', 'complete: 12 steps + idle + ramp, 0 frames lost, every case valid', 'used for the analysis in Section 13'],
-], widths=[1, 8, 7], caption='Protocol development on the rig (14 Nov 2026).')
-BREAK()
+   '**Outputs:** `protocol_log.txt`, `protocol_summary.csv/json` (one row per case and a duty-speed fit per direction), and the experiment folders.'])
+T(['Problem found on the rig', 'Fix (protocol.py)'], [
+    ['When one direction had no room, the whole duty was dropped for every repetition', 'skip only that repetition\'s cases; later repetitions are scheduled again'],
+    ['One missed tracker frame read as "no room" and skipped a case', 'position lookup waits up to 0.5 s for a valid sample'],
+    ['A fixed seed threshold failed when the image brightness changed (rim-only lock on the grey ring particle)', '`--thresh-rel`: threshold = fraction of the local background around the selection box'],
+    ['No physical scale in protocol runs', '`--view-width-mm`: stores um/px in every experiment and passes it to the field estimator'],
+    ['USB bus reset froze the camera silently and dropped the Arduino', 'camera-stall detection cuts the coils and stops the run; the summary is always written'],
+], widths=[8, 8], caption='Protocol fixes made while running it on the rig. All 187 tests still pass.')
 
 # =====================================================================================================
-H1('13  Experiment campaign on the iron particle FE1')
-P('Run 4 (`Experiments/20261114_114637_protocol_FE1/`, 364 MB) contains 14 experiments: idle, 12 single-coil steps at duties 0.05, 0.07 and 0.10 '
-  '(two repetitions at 0.10) toward +X, -X and -Y, and a ramp to 0.18 toward -Y. The +Y steps were skipped automatically because the rest position '
-  'is only 85 to 140 px from the top edge.')
-F('fe1_paths_010.png', 'Paths of the duty-0.10 steps on the first frame. +X pushes about 45 px, -Y about 15 to 20 px, -X barely moves the particle. '
-  'After each pulse the meniscus pulls the particle back toward its rest position.', width=14)
-F('fe1_step_speed.png', 'Speed along the commanded direction for one step per coil (duty 0.10). The negative speed after the pulse is the meniscus restoring pull.')
-F('fe1_duty_speed.png', 'Duty against steady and peak speed, one dot per recorded experiment.')
-T(['Coil (pin)', 'Duty 0.05', 'Duty 0.07', 'Duty 0.10 (r1 / r2)', 'Peak at 0.10 px/s', 'Drift back at 0.10 px'], [
-    ['+X (D3)', '10.3', '27.1', '29.5 / 16.0', '99 / 121', '-34 / -36'],
-    ['-Y (D11)', '4.8', '6.3', '7.9 / 17.2', '48 / 40', '-15 / -20'],
-    ['-X (D10)', '0.5', '1.9', '-1.2 / 1.3', '4 / 7', 'about 0'],
-    ['+Y (D9)', 'skipped', 'skipped', 'skipped', '-', '-'],
-], widths=[2.4, 2, 2, 3.2, 3.2, 3.2], caption='Steady speed in px/s (last 0.5 s of the 1 s pulse), from `protocol_summary.csv`.')
-T(['Coil', 'Mean speed during pulse [px/s]', 'Std', '95 % CI half-width', 'n'], [
-    ['+X', '23.3', '10.1', '16.1', '4'], ['-Y', '9.7', '5.9', '9.4', '4'], ['-X', '3.0', '1.2', '2.0', '4'],
-], widths=[3, 5, 2.5, 4, 1.5], caption='Grouped statistics from the Evaluation GUI comparison report (all duties pooled).')
-F('fe1_ramp.png', 'Ramp toward -Y: breakaway at duty 0.033, then a sharp rise to 290 px/s as the particle approaches the coil, where the field gradient is larger.', width=12)
-F('fe1_ramp_frames.png', 'Frames from the ramp experiment\'s raw video.')
-H2('13.1  What the data say')
-B(['**Breakaway is low for FE1** (duty 0.033 on the ramp), and response appears within one or two frames of switch-on (breakaway time 0.03 to 0.06 s).',
-   '**The response depends strongly on position.** At the rest position the per-coil gains are about +X 250, -Y 120, -X 6 px/s per unit duty, and the '
-   'ramp speed grows sharply as the particle nears the coil. A single `K_PLANT` is not meaningful for this setup until the particle can be tested near '
-   'the dish centre.',
-   '**Repeatability at the same duty is poor** (+X at 0.10: 29.5 vs 16.0 px/s). The 1 s pulse is short compared with the stick and meniscus effects, and the '
-   'meniscus load depends on where the particle ends up.',
-   '**Fits against estimated |B|** were computed in the Correlation tab but have wide confidence intervals with this data, and the field axis is an estimate. '
-   'They are not interpreted physically here.'])
+BREAK()
+H1('13  Experiment campaign on the PDMS microparticle (PDMS_MAG1)')
+P('The magnetic PDMS microparticle was characterised on 4 December 2026. The operator stated the microscope field of view as 14 mm wide, so 1 px = 21.875 um. '
+  'Six protocol runs produced **219 experiments (6.6 GB of lossless video), all valid, with 0 frames dropped in every recorded case**.')
+F('pdms_view.png', 'PDMS_MAG1 in the microscope (raw frame, run 2 idle case). Tracked radius 17.6 px, so diameter about 0.77 mm; circularity 0.84. '
+  'The particle rests near the bottom of the view, which limits room for -Y pushes.')
+T(['Run (UTC)', 'Purpose', 'Duties', 'Reps x pulse', 'Steps', 'Notes'], [
+    ['1  10:48', 'first look', '0.05 - 0.30', '2 x 1.0 s', '15', 'motion starts reliably only from duty about 0.2'],
+    ['2  10:51', '**main characterisation**', '0.2 - 1.0 (7 levels)', '3 x 1.5 s', '63', 'complete set, 0 aborted; basis of 13.2'],
+    ['3  11:01', 'extra -Y repetitions', '0.2 - 0.4', '3 x 1.0 s', '27', 'image got brighter; tracker locked on the rim only'],
+    ['4  11:07', 'long travel', '0.4 - 1.0', '3 x 3.0 s', '24', 'revealed the restoring well (13.3)'],
+    ['5  11:13', 'reference repeat of run 2', '0.2 - 0.8', '3 x 1.5 s', '40', 'slower than run 2; 1 case aborted'],
+    ['6  11:29', 'reference after 15 min rest', '0.2 - 0.8', '3 x 1.5 s', '40', 'coils not hot; still slower (13.4)'],
+], widths=[1.8, 3.2, 2.6, 2.2, 1.4, 5.4], caption='PDMS_MAG1 protocol runs (`Experiments/20261204_*_protocol_PDMS_MAG1`). Skipped cases were -Y pushes without room.')
+H2('13.1  Example experiment')
+P('Section 11 shows one run-2 experiment (+X, duty 0.6, 1.5 s) through every tab: the particle travels about 1.4 mm in 1.5 s, keeps its shape, and the offline '
+  'and live trackers agree. The rest of this chapter uses the Comparison tab over all experiments of a run.')
+H2('13.2  Duty-speed characteristic (run 2, 63 steps)')
+F('pdms_eval_comparison_mean.png', 'Comparison tab, run 2: mean speed during the 1.5 s push against duty, one series per direction (0 = +X, 90 = +Y, 180 = -X, 270 = -Y), '
+  'mean +- std over 3 repetitions.')
+F('pdms_eval_comparison_peak.png', 'Same experiments, peak speed during the push.')
+T(['Direction (coil)', 'Duty 0.2', 'Duty 0.4', 'Duty 0.6', 'Duty 0.8', 'Duty 1.0'], [
+    ['+X (D3)', '143 +- 21', '431 +- 20', '923 +- 61', '1603 +- 49', '2446 (n=1)'],
+    ['-X (D10)', '143 +- 10', '326 +- 130', '570 +- 70', '887 +- 165', '1346 +- 169'],
+    ['+Y (D9)', '89 +- 13', '208 +- 16', '364 +- 93', '628 +- 105', '910 +- 179'],
+    ['-Y (D11)', '93 (n=1)', '288 (n=1)', '-', '-', '-'],
+], widths=[3, 2.6, 2.6, 2.6, 2.6, 2.6], caption='Mean speed during the push in um/s (mean +- std, n = 3 unless noted), from the Comparison tab table.')
+T(['Coil', 'k [um/s]', 'exponent n (95 % CI)', 'R^2', 'points'], [
+    ['+X (D3)', '2199', '1.86 (1.71 - 2.00)', '0.98', '18'],
+    ['-X (D10)', '1056', '1.45 (1.24 - 1.65)', '0.92', '21'],
+    ['+Y (D9)', '747', '1.59 (1.39 - 1.79)', '0.93', '21'],
+], widths=[3, 2.5, 5, 2, 2], caption='Power-law fits v = k u^n of the speed in the last 0.5 s of each push (run 2), computed with the Evaluation GUI fit routine; empirical, not physical constants.')
+B(['**Speed rises faster than linearly with duty on every coil** (exponents 1.45 to 1.86). +X is close to the square law expected for an induced magnetic moment; '
+   'the other coils are flatter, which the restoring well (13.3) can explain because faster pushes travel further against it.',
+   '**Repeatable:** at a given duty the three repetitions agree within about 10 to 15 % of the mean on +X.',
+   '**All four coils move the particle.** +X is about 1.8x stronger than -X and 2.6x stronger than +Y at duty 0.8. This mixes coil strength with the particle\'s '
+   'position (nearer some coils) and the shape of the well.',
+   '**Breakaway** is fast (median 0.1 s after switch-on) and motion starts reliably from duty about 0.2 (speed below 0.05 mm/s at 0.05 to 0.1).',
+   '**Pulse length matters:** 1.0 s pushes did not reach the top speed (+Y at duty 0.4: about 45 um/s at the end of a 1.0 s push vs 150 um/s for 1.5 s), so '
+   'the characteristic uses 1.5 s pushes.'])
+H2('13.3  A restoring well: the coil shifts the rest point')
+F('pdms_eval_motion_3s.png', 'Motion tab, run 4: a 3 s +X push at duty 0.8 (shaded). The speed peaks at about 1.6 mm/s and then falls while the coil is still on; after '
+  'switch-off the particle returns along the same path at up to about 2.2 mm/s.')
+P('The particle is not moving through still liquid. It sits in a restoring well (most likely the meniscus) and the coil moves the bottom of the well. With an '
+  'overdamped model v = -k_s (x - x_rest), the stiffness k_s is the slope of return speed against displacement after switch-off; it was computed for every '
+  'case with an excursion above 8 px (`docs/report/scripts/pdms_stiffness.py`).')
+H2('13.4  Drift during the session')
+F('pdms_eval_comparison_mean_run6.png', 'Comparison tab, run 6 (11:29): the same settings as run 2, 38 minutes later. Compare with the run-2 plot in 13.2.')
+T(['Measure', 'Run 2 (10:51)', 'Run 4 (11:07)', 'Run 5 (11:13)', 'Run 6 (11:29)'], [
+    ['+X mean speed at duty 0.6 [um/s]', '923', '-', '-', '200'],
+    ['+X mean speed at duty 0.8 [um/s]', '1603', '-', '-', '504'],
+    ['restoring stiffness k_s, median [1/s]', '0.19 (59 cases)', '0.62 (24)', '0.78 (18)', '0.80 (14)'],
+], widths=[6, 2.6, 2.4, 2.4, 2.6], caption='The same pushes became much slower while the well became about 4x stiffer.')
+B(['**Not the tracker:** offline whole-disc re-tracking agreed with the live tracker within about 15 % on speed, also in the brighter late runs.',
+   '**Not coil heating:** the coils were not hot (operator check), and a 15-minute rest before run 6 did not restore the speed.',
+   '**Pattern:** short, low-duty pushes changed least; long, far pushes lost the most, which is what a stiffer well produces.'])
+NOTE('The likely cause is the dish: evaporation thins the liquid layer and increases meniscus curvature, deepening the well. This was not measured. Topping up '
+     'the liquid and repeating the run-2 reference would test it. Until then, runs taken more than about 15 minutes apart on the same dish should not be pooled, '
+     'and the run-2 characteristic describes the dish at 10:51.', 'Interpretation. ')
 
 # =====================================================================================================
 H1('14  Software verification')
@@ -616,19 +644,21 @@ T(['Test area', 'What is checked'], [
 # =====================================================================================================
 H1('15  Limitations and what is not yet verified')
 B(['Magnetic field and coil current are **model estimates**. No probe or current sensor was used; the supply reading is an operator observation.',
-   '**No pixel calibration yet**: every length and speed is in pixels.',
-   'The closed-loop controller comparison used **one particle (grey) and one setpoint** (40 px/s, 2 s). Velocity mode has not been tuned for FE1.',
+   'The closed-loop controller comparison used **one particle (the October grey test particle) and one setpoint** (40 px/s, 2 s). Velocity mode has not been '
+   'tuned for PDMS_MAG1, whose response also drifted during the session.',
    '`DEAD_TIME_S` (0.07 s) is an estimate, not a measurement.',
-   'The FE1 characterisation is valid **at the rest position only**; the +Y coil was not exercised and the -X response was very weak.',
+   'The PDMS_MAG1 characterisation is valid **for the dish state of run 2 (10:51)** and from the rest position near the bottom edge; -Y was measured only up to duty 0.4.',
    'Pulses are 1 s with 1 to 2 repetitions. Statistics are indicative, not conclusive.',
-   'The offline tracker needs a tight selection box for small dark particles near the meniscus (Section 11.3).',
-   'USB stability of the bench (resets) is unresolved on the hardware side.'])
+   'USB stability of the bench (resets) is unresolved on the hardware side.',
+   'The dish changes within tens of minutes (PDMS_MAG1: restoring stiffness rose about 4x in 40 min). The cause (likely evaporation) is not measured yet.',
+   'The 14 mm field of view is an operator-stated width, not a graticule calibration.'])
 
 H1('16  Next steps (phase 9)')
 N(['Bench preparation: microscope and Arduino on separate USB root ports or a powered hub; check the -X and -Y channel currents on the supply.',
    'Bring the particle\'s rest position nearer the frame centre (flatter meniscus: more liquid, larger or cleaner dish; or move the stage).',
    'Photograph a calibration target (graticule) in the same optical setup and save it in the Calibration library.',
-   'Run `protocol.py` on FE1 again with more duty levels and 3 or more repetitions, then on the group\'s own magnetic microparticles with their own ids.',
+   'Keep the dish state constant during a session (top up to a marked level or cover the dish) and re-run the PDMS_MAG1 reference to confirm the evaporation explanation.',
+   'Repeat the PDMS_MAG1 characterisation from the centre of the view (move the dish so the rest position is central) to measure -Y fully, and run further particles with their own ids.',
    'Analyse every run end to end in the Evaluation GUI and export the comparison report (phase 9 acceptance).',
    'Re-identify `ACTUATOR_LAW` / `K_PLANT` per particle from the protocol fit, then add closed-loop velocity cases (protocol v2).',
    'Optional: a field-probe or current-sensor measurement to check the estimate chain; a calibration model for meniscus feedforward.'])
@@ -668,10 +698,10 @@ CODE(['# teleoperation (CLI + keyboard + Xbox)',
       'python experiment_gui/main.py --sim | --camera-only | --dry-run',
       '',
       '# standard protocol on a particle',
-      'python protocol.py --hardware --particle-id FE1 --shape irregular --yes',
+      'python protocol.py --hardware --particle-id PDMS_MAG1 --shape spherical --thresh-rel 0.70 --view-width-mm 14 --yes',
       '',
       '# Evaluation GUI (offline)',
-      'python evaluation_gui/main.py --all Experiments/20261114_114637_protocol_FE1',
+      'python evaluation_gui/main.py --all Experiments/20261204_105118_protocol_PDMS_MAG1',
       '',
       '# hardware checks',
       'python camcheck.py                     # camera + tracker, no coils',
@@ -695,7 +725,7 @@ T(['Path', 'Content'], [
     ['shared/', 'data schema and validator, metadata model, time base, versioning, Qt theme'],
     ['tests/', '187 automated tests'],
     ['docs/', 'technical documentation and this report (docs/report/)'],
-    ['Experiments/ (not in git)', 'recorded datasets, e.g. 20261114_114637_protocol_FE1'],
+    ['Experiments/ (not in git)', 'recorded datasets, e.g. 20261204_105118_protocol_PDMS_MAG1'],
 ], widths=[5.5, 10.5], caption='Repository structure.')
 
 doc.save(OUT)

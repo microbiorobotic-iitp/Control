@@ -78,7 +78,11 @@ class Protocol:
         self.rt, self.plant = build_plant(self.kind, port=a.port, camera_index=a.camera_index, fps=60.0)
         self.rt.start()
         self.tb = TimeBase.start()
-        self.est = FieldEstimator(default_metadata().coil_config, method=C.FIELD_METHOD)
+        w_px = float(C.FRAME_SIZE[0])
+        self.pixel_size_um = (float(a.view_width_mm) * 1000.0 / w_px) if a.view_width_mm else None
+        self.est = FieldEstimator(default_metadata().coil_config, method=C.FIELD_METHOD, pixel_size_um=self.pixel_size_um)
+        if self.pixel_size_um:
+            self.log(f'pixel size {self.pixel_size_um:.3f} um/px from operator-stated view width {a.view_width_mm} mm over {w_px:.0f} px')
         self.log(f'plant: {self.plant.description}; camera {self.plant.camera_info}')
         self.log(f'protocol {PROTOCOL_VERSION}; PINS {C.PINS}; DUTY_SLEW {C.DUTY_SLEW}; duties {a.duties}; pulse {a.pulse}s pre {a.pre}s post {a.post}s')
 
@@ -92,9 +96,16 @@ class Protocol:
             self.log(f'  command {kind} {value} rejected: {d.reason}')
         return d
 
-    def pos(self):
-        s = self.rt.status()
-        return None if s.pos_img is None else np.array(s.pos_img)
+    def pos(self, wait_s: float = 0.5):
+        """Latest tracked position; waits up to wait_s for one, so a single missed frame does not read as 'no room'."""
+        t0 = time.time()
+        while True:
+            s = self.rt.status()
+            if s.pos_img is not None:
+                return np.array(s.pos_img)
+            if time.time() - t0 >= wait_s:
+                return None
+            time.sleep(0.03)
 
     def wait_still(self, timeout=8.0, speed=3.0, hold=0.8):
         t0, still = time.time(), None
@@ -155,6 +166,18 @@ class Protocol:
             a, (x, y, w, h) = max(ok)
             rect = (max(0, x - 15), max(0, y - 15), w + 30, h + 30)
             self.log(f'auto-selected blob area {a:.0f} px at {(x, y, w, h)}')
+        if self.a.thresh_rel:
+            # background = median grey of a band around the selection box (the whole-frame median is pulled down by
+            # dark regions such as a meniscus or the dish wall)
+            g = cv2.cvtColor(fb.latest()[0], cv2.COLOR_BGR2GRAY)
+            x, y, w, h = rect
+            pad = 40
+            x0, y0, x1, y1 = max(0, x - pad), max(0, y - pad), min(self.W, x + w + pad), min(self.H, y + h + pad)
+            band = np.ones((y1 - y0, x1 - x0), bool)
+            band[y - y0:y - y0 + h, x - x0:x - x0 + w] = False
+            bg = float(np.median(g[y0:y1, x0:x1][band]))
+            self.a.thresh = int(round(self.a.thresh_rel * bg))
+            self.log(f'threshold {self.a.thresh} = {self.a.thresh_rel} x local background {bg:.0f} (--thresh-rel; follows exposure / lighting changes)')
         for attempt in range(4):                       # the first learning pass can fail on a drifting / tiny particle
             fb.select(rect, thresh=self.a.thresh)       # seed with the dark threshold, not Otsu (dark bands near the particle)
             t0 = time.time()
@@ -186,6 +209,9 @@ class Protocol:
         for k, v in self.plant.camera_info.items():
             if hasattr(meta.camera, k):
                 setattr(meta.camera, k, v)
+        if self.pixel_size_um:
+            meta.camera.pixel_size_um = self.pixel_size_um
+            meta.notes += f"; pixel size {self.pixel_size_um:.3f} um/px from operator-stated field-of-view width {self.a.view_width_mm} mm (not a graticule calibration)"
         self.check_alive()
         d = self.mgr.create(meta)
         with open(os.path.join(d, 'protocol.json'), 'w', encoding='utf-8') as f:
@@ -453,9 +479,14 @@ class Protocol:
                     best, best_room = item, rm
             need = self.required_room(duty)
             if best_room < need:
-                self.log(f'no direction with >= {need:.0f} px of room for duty {duty} (best {best_room:.0f}); skipping this duty')
-                skipped += [(it, 'no room') for it in pending if it[0] == duty]
-                pending = [it for it in pending if it[0] != duty]
+                # skip only this repetition's remaining cases at this duty; later repetitions of the same duty are
+                # scheduled again (the particle may have moved back by then)
+                rep = pending[0][2]
+                group = [it for it in pending if it[0] == duty and it[2] == rep]
+                self.log(f'no direction with >= {need:.0f} px of room for duty {duty} rep {rep} (best {best_room:.0f}); '
+                         f'skipping {len(group)} case(s) of this repetition')
+                skipped += [(it, 'no room') for it in group]
+                pending = [it for it in pending if it not in group]
                 continue
             pending.remove(best)
             self.case_step(best[1], duty, best[2])
@@ -610,12 +641,14 @@ def main(argv=None):
     ap.add_argument('--margin', type=int, default=40)
     ap.add_argument('--min-room', type=float, default=80.0)
     ap.add_argument('--thresh', type=int, default=60)
+    ap.add_argument('--thresh-rel', type=float, default=None, help='seed threshold as a fraction of the frame median grey level (e.g. 0.70); overrides --thresh')
     ap.add_argument('--min-area', type=float, default=60.0)
     ap.add_argument('--max-area', type=float, default=6000.0)
     ap.add_argument('--roi', type=int, nargs=4, metavar=('X', 'Y', 'W', 'H'))
     ap.add_argument('--codec', choices=['ffv1', 'mjpg'], default='ffv1')
     ap.add_argument('--port', default=None)
     ap.add_argument('--camera-index', type=int, default=None)
+    ap.add_argument('--view-width-mm', type=float, default=None, help='width of the camera field of view in mm (operator-stated); stored as camera.pixel_size_um')
     ap.add_argument('--experiments-dir', default=None)
     ap.add_argument('--recover', action='store_true', default=True, help='after a lost particle, pull with the opposite coil while watching the camera (default on)')
     ap.add_argument('--no-recover', dest='recover', action='store_false')
