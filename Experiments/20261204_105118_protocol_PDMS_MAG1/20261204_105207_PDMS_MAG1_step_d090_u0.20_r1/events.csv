@@ -1,0 +1,10 @@
+t_mono,t_utc,segment,state,kind,text,extra_json
+41.1097,2026-12-04T10:52:07.510+00:00,0,recording,record_start,"recording started (FFV1 in Matroska, lossless (verified bit-exact with this OpenCV build))","{""codec"": ""ffv1"", ""video"": ""video.mkv""}"
+41.1100,2026-12-04T10:52:07.510+00:00,0,recording,supervisor,armed by cli,{}
+41.1212,2026-12-04T10:52:07.521+00:00,0,recording,supervisor,running,{}
+41.6106,2026-12-04T10:52:08.011+00:00,0,recording,note,"pulse on: direction 90.0 deg (yplus), duty 0.2",{}
+43.1109,2026-12-04T10:52:09.511+00:00,0,recording,supervisor,safe stop from cli,{}
+43.1113,2026-12-04T10:52:09.512+00:00,0,recording,note,pulse off,{}
+43.1113,2026-12-04T10:52:09.512+00:00,0,recording,supervisor,safe stop from cli,{}
+44.6127,2026-12-04T10:52:11.013+00:00,0,recording,supervisor,disarmed by cli,{}
+44.6129,2026-12-04T10:52:11.013+00:00,0,stopped,record_stop,recording stopped,{}

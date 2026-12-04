@@ -1,0 +1,32 @@
+[2026-12-04T10:48:47+00:00] pixel size 21.875 um/px from operator-stated view width 14.0 mm over 640 px
+[2026-12-04T10:48:47+00:00] plant: HARDWARE: arduino on /dev/ttyACM0 + camera; camera {'device_name': 'USB 2.0 Camera', 'index': 4, 'width': 640, 'height': 480, 'nominal_fps': 30.0, 'backend': 'V4L2'}
+[2026-12-04T10:48:47+00:00] protocol v1 (2026-11-14): idle, single-coil duty steps in 4 directions, duty ramp; PINS {'xminus_dir': 'D12', 'xminus': 'D10', 'yminus_dir': 'D7', 'yminus': 'D11', 'yplus_dir': 'D13', 'yplus': 'D9', 'xplus_dir': 'D2', 'xplus': 'D3'}; DUTY_SLEW 5.0; duties [0.05, 0.1, 0.2, 0.3]; pulse 1.0s pre 0.5s post 1.5s
+[2026-12-04T10:48:48+00:00] tracker locked: {'R_px': 17.61229638877634, 'area_px2': 974.5, 'circularity': 0.8314357772260905, 'solidity': 0.9638792676892627, 'darkness': 100.0, 'background': 158.0, 'roi': [352, 358, 48, 48]}
+[2026-12-04T10:48:53+00:00] case idle: 138 frames, 0 dropped -> /home/lochan/btp/biobr/Control/Experiments/20261204_104839_protocol_PDMS_MAG1/20261204_104848_PDMS_MAG1_idle
+[2026-12-04T10:48:55+00:00] centring nudge 1: 90 deg, duty 0.040, 1.50 s -> moved 2 px
+[2026-12-04T10:48:59+00:00] centring nudge 2: 90 deg, duty 0.060, 1.50 s -> moved 1 px
+[2026-12-04T10:49:02+00:00] centring nudge 3: 90 deg, duty 0.090, 1.50 s -> moved 3 px
+[2026-12-04T10:49:06+00:00] centring nudge 4: 90 deg, duty 0.135, 1.50 s -> moved 3 px
+[2026-12-04T10:49:09+00:00] centring nudge 5: 90 deg, duty 0.200, 1.50 s -> moved 4 px
+[2026-12-04T10:49:12+00:00] centring nudge 6: 90 deg, duty 0.200, 1.50 s -> moved 4 px
+[2026-12-04T10:49:12+00:00] centring: no net progress after 6 nudges (meniscus pulls the particle back); giving up, cases run from the rest position
+[2026-12-04T10:49:17+00:00] case step_d090_u0.05_r1: 93 frames, 0 dropped -> /home/lochan/btp/biobr/Control/Experiments/20261204_104839_protocol_PDMS_MAG1/20261204_104914_PDMS_MAG1_step_d090_u0.05_r1
+[2026-12-04T10:49:21+00:00] case step_d180_u0.05_r1: 93 frames, 0 dropped -> /home/lochan/btp/biobr/Control/Experiments/20261204_104839_protocol_PDMS_MAG1/20261204_104918_PDMS_MAG1_step_d180_u0.05_r1
+[2026-12-04T10:49:26+00:00] case step_d000_u0.05_r1: 93 frames, 0 dropped -> /home/lochan/btp/biobr/Control/Experiments/20261204_104839_protocol_PDMS_MAG1/20261204_104923_PDMS_MAG1_step_d000_u0.05_r1
+[2026-12-04T10:49:27+00:00] no direction with >= 80 px of room for duty 0.05 (best 56); skipping this duty
+[2026-12-04T10:49:31+00:00] case step_d090_u0.10_r1: 93 frames, 0 dropped -> /home/lochan/btp/biobr/Control/Experiments/20261204_104839_protocol_PDMS_MAG1/20261204_104928_PDMS_MAG1_step_d090_u0.10_r1
+[2026-12-04T10:49:35+00:00] case step_d180_u0.10_r1: 93 frames, 0 dropped -> /home/lochan/btp/biobr/Control/Experiments/20261204_104839_protocol_PDMS_MAG1/20261204_104932_PDMS_MAG1_step_d180_u0.10_r1
+[2026-12-04T10:49:39+00:00] case step_d000_u0.10_r1: 92 frames, 0 dropped -> /home/lochan/btp/biobr/Control/Experiments/20261204_104839_protocol_PDMS_MAG1/20261204_104936_PDMS_MAG1_step_d000_u0.10_r1
+[2026-12-04T10:49:40+00:00] no direction with >= 80 px of room for duty 0.1 (best 55); skipping this duty
+[2026-12-04T10:49:44+00:00] case step_d090_u0.20_r1: 92 frames, 0 dropped -> /home/lochan/btp/biobr/Control/Experiments/20261204_104839_protocol_PDMS_MAG1/20261204_104941_PDMS_MAG1_step_d090_u0.20_r1
+[2026-12-04T10:49:48+00:00] case step_d180_u0.20_r1: 93 frames, 0 dropped -> /home/lochan/btp/biobr/Control/Experiments/20261204_104839_protocol_PDMS_MAG1/20261204_104945_PDMS_MAG1_step_d180_u0.20_r1
+[2026-12-04T10:49:53+00:00] case step_d000_u0.20_r1: 93 frames, 0 dropped -> /home/lochan/btp/biobr/Control/Experiments/20261204_104839_protocol_PDMS_MAG1/20261204_104950_PDMS_MAG1_step_d000_u0.20_r1
+[2026-12-04T10:49:54+00:00] no direction with >= 80 px of room for duty 0.2 (best 55); skipping this duty
+[2026-12-04T10:49:59+00:00] case step_d090_u0.30_r1: 93 frames, 0 dropped -> /home/lochan/btp/biobr/Control/Experiments/20261204_104839_protocol_PDMS_MAG1/20261204_104956_PDMS_MAG1_step_d090_u0.30_r1
+[2026-12-04T10:50:04+00:00] case step_d090_u0.30_r2: 92 frames, 0 dropped -> /home/lochan/btp/biobr/Control/Experiments/20261204_104839_protocol_PDMS_MAG1/20261204_105001_PDMS_MAG1_step_d090_u0.30_r2
+[2026-12-04T10:50:09+00:00] case step_d180_u0.30_r1: 93 frames, 0 dropped -> /home/lochan/btp/biobr/Control/Experiments/20261204_104839_protocol_PDMS_MAG1/20261204_105006_PDMS_MAG1_step_d180_u0.30_r1
+[2026-12-04T10:50:14+00:00] case step_d180_u0.30_r2: 92 frames, 0 dropped -> /home/lochan/btp/biobr/Control/Experiments/20261204_104839_protocol_PDMS_MAG1/20261204_105011_PDMS_MAG1_step_d180_u0.30_r2
+[2026-12-04T10:50:19+00:00] case step_d000_u0.30_r1: 93 frames, 0 dropped -> /home/lochan/btp/biobr/Control/Experiments/20261204_104839_protocol_PDMS_MAG1/20261204_105016_PDMS_MAG1_step_d000_u0.30_r1
+[2026-12-04T10:50:25+00:00] case step_d000_u0.30_r2: 92 frames, 0 dropped -> /home/lochan/btp/biobr/Control/Experiments/20261204_104839_protocol_PDMS_MAG1/20261204_105022_PDMS_MAG1_step_d000_u0.30_r2
+[2026-12-04T10:50:27+00:00] no direction with >= 80 px of room for duty 0.3 (best 55); skipping this duty
+[2026-12-04T10:50:35+00:00] case ramp_d090_u0.40: 186 frames, 0 dropped -> /home/lochan/btp/biobr/Control/Experiments/20261204_104839_protocol_PDMS_MAG1/20261204_105029_PDMS_MAG1_ramp_d090_u0.40
