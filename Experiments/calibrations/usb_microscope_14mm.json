@@ -1,0 +1,23 @@
+{
+  "um_per_px": 21.875,
+  "sigma_um_per_px": 0.024168688810087074,
+  "p1_px": [
+    0.0,
+    240.0
+  ],
+  "p2_px": [
+    640.0,
+    240.0
+  ],
+  "distance_um": 14000.0,
+  "distance_sigma_um": 0.0,
+  "optical_config": "USB microscope, full field 14 mm wide (operator-stated)",
+  "source_experiment": "20261204_105402_PDMS_MAG1_step_d000_u0.60_r1",
+  "frame_index": 0,
+  "created_utc": "2026-12-04T11:50:11+00:00",
+  "notes": "",
+  "method": "two-point manual, click sigma 0.5 px",
+  "px_per_um": 0.045714285714285714,
+  "relative_uncertainty": 0.0011048543456039805,
+  "units": "um_per_px: micrometre per pixel; sigma: one standard deviation"
+}

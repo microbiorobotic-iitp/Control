@@ -1,0 +1,31 @@
+{
+ "experiment": "Experiments/20261204_125331_1",
+ "seed": [
+  140.5,
+  260.5
+ ],
+ "radius": 16.0,
+ "bank_from": "analysis/track_pass1.csv",
+ "bank": 60,
+ "view": "analysis/track_moving_view.csv",
+ "hough": [
+  18.0,
+  12.0
+ ],
+ "min_app": 0.35,
+ "app_good": 0.85,
+ "w_app": 3.0,
+ "sigma": 4.0,
+ "vmax": 12.0,
+ "slack": 15.0,
+ "miss": 1.0,
+ "window": 90,
+ "restart": 40.0,
+ "max_interp": 10,
+ "candidates": 17004,
+ "detections": 5201,
+ "frames": 5884,
+ "with_position": 5550,
+ "interpolated": 350,
+ "method": "Globally consistent particle track for a moving-view recording (dynamic programming over all candidates)."
+}

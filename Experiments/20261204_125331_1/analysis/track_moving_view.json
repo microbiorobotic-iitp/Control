@@ -1,0 +1,30 @@
+{
+ "experiment": "Experiments/20261204_125331_1",
+ "seed": [
+  140.5,
+  260.5
+ ],
+ "start": 0,
+ "radius": 16.0,
+ "search": 45,
+ "min_score": 0.75,
+ "max_template_run": 5,
+ "end": null,
+ "hough_acc": 18.0,
+ "hough_acc_lost": 14.0,
+ "min_app": 0.5,
+ "vmax": 12.0,
+ "gate_slack": 15.0,
+ "outlier_px": 20.0,
+ "max_interp": 10,
+ "bank": 40,
+ "bank_min_score": 0.6,
+ "min_app_near": 0.42,
+ "reacquire_after": 5,
+ "method": "phase-correlation view motion; particle = Hough circle candidates ranked by distance to prediction and template similarity, template-matching fallback",
+ "frames": 5884,
+ "tracked": 5432,
+ "outliers": 9,
+ "interpolated": 120,
+ "with_position": 5543
+}

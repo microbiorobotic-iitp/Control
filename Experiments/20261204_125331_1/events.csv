@@ -1,0 +1,134 @@
+t_mono,t_utc,segment,state,kind,text,extra_json
+804.3111,2026-12-04T12:53:37.297+00:00,0,recording,record_start,"recording started (FFV1 in Matroska, lossless (verified bit-exact with this OpenCV build))","{""codec"": ""ffv1"", ""video"": ""video.mkv""}"
+821.6970,2026-12-04T12:53:54.683+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+821.7032,2026-12-04T12:53:54.689+00:00,0,recording,supervisor,running,{}
+822.0750,2026-12-04T12:53:55.061+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+822.0981,2026-12-04T12:53:55.084+00:00,0,recording,supervisor,running,{}
+822.1951,2026-12-04T12:53:55.181+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+822.2294,2026-12-04T12:53:55.215+00:00,0,recording,supervisor,running,{}
+822.2623,2026-12-04T12:53:55.248+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+822.2930,2026-12-04T12:53:55.279+00:00,0,recording,supervisor,running,{}
+822.3557,2026-12-04T12:53:55.341+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+822.3866,2026-12-04T12:53:55.372+00:00,0,recording,supervisor,running,{}
+822.5579,2026-12-04T12:53:55.544+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+822.5849,2026-12-04T12:53:55.571+00:00,0,recording,supervisor,running,{}
+822.9165,2026-12-04T12:53:55.902+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+822.9440,2026-12-04T12:53:55.930+00:00,0,recording,supervisor,running,{}
+827.5476,2026-12-04T12:54:00.533+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+827.5683,2026-12-04T12:54:00.554+00:00,0,recording,supervisor,running,{}
+840.0482,2026-12-04T12:54:13.034+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+840.0559,2026-12-04T12:54:13.042+00:00,0,recording,supervisor,running,{}
+840.5495,2026-12-04T12:54:13.535+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+840.5691,2026-12-04T12:54:13.555+00:00,0,recording,supervisor,running,{}
+840.6339,2026-12-04T12:54:13.620+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+840.6696,2026-12-04T12:54:13.655+00:00,0,recording,supervisor,running,{}
+857.6435,2026-12-04T12:54:30.629+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+857.7027,2026-12-04T12:54:30.688+00:00,0,recording,supervisor,running,{}
+920.3388,2026-12-04T12:55:33.325+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+920.3546,2026-12-04T12:55:33.340+00:00,0,recording,supervisor,running,{}
+920.4820,2026-12-04T12:55:33.468+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+920.5460,2026-12-04T12:55:33.532+00:00,0,recording,supervisor,running,{}
+920.6483,2026-12-04T12:55:33.634+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+920.7422,2026-12-04T12:55:33.728+00:00,0,recording,supervisor,running,{}
+920.8865,2026-12-04T12:55:33.872+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+920.9070,2026-12-04T12:55:33.893+00:00,0,recording,supervisor,running,{}
+920.9377,2026-12-04T12:55:33.923+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+921.0718,2026-12-04T12:55:34.058+00:00,0,recording,supervisor,running,{}
+921.1033,2026-12-04T12:55:34.089+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+921.1348,2026-12-04T12:55:34.121+00:00,0,recording,supervisor,running,{}
+921.1666,2026-12-04T12:55:34.152+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+921.2690,2026-12-04T12:55:34.255+00:00,0,recording,supervisor,running,{}
+921.3363,2026-12-04T12:55:34.322+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+921.3982,2026-12-04T12:55:34.384+00:00,0,recording,supervisor,running,{}
+921.4963,2026-12-04T12:55:34.482+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+921.5908,2026-12-04T12:55:34.577+00:00,0,recording,supervisor,running,{}
+921.6556,2026-12-04T12:55:34.641+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+921.6930,2026-12-04T12:55:34.679+00:00,0,recording,supervisor,running,{}
+921.9522,2026-12-04T12:55:34.938+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+922.0462,2026-12-04T12:55:35.032+00:00,0,recording,supervisor,running,{}
+922.0790,2026-12-04T12:55:35.065+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+922.1103,2026-12-04T12:55:35.096+00:00,0,recording,supervisor,running,{}
+922.1810,2026-12-04T12:55:35.167+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+922.2110,2026-12-04T12:55:35.197+00:00,0,recording,supervisor,running,{}
+922.2451,2026-12-04T12:55:35.231+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+922.2736,2026-12-04T12:55:35.259+00:00,0,recording,supervisor,running,{}
+922.3082,2026-12-04T12:55:35.294+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+922.3383,2026-12-04T12:55:35.324+00:00,0,recording,supervisor,running,{}
+922.4081,2026-12-04T12:55:35.394+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+922.4388,2026-12-04T12:55:35.425+00:00,0,recording,supervisor,running,{}
+922.5371,2026-12-04T12:55:35.523+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+922.5672,2026-12-04T12:55:35.553+00:00,0,recording,supervisor,running,{}
+922.6068,2026-12-04T12:55:35.592+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+922.6344,2026-12-04T12:55:35.620+00:00,0,recording,supervisor,running,{}
+922.7317,2026-12-04T12:55:35.717+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+922.7625,2026-12-04T12:55:35.748+00:00,0,recording,supervisor,running,{}
+922.8296,2026-12-04T12:55:35.815+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+922.8655,2026-12-04T12:55:35.851+00:00,0,recording,supervisor,running,{}
+923.0323,2026-12-04T12:55:36.018+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+923.1577,2026-12-04T12:55:36.143+00:00,0,recording,supervisor,running,{}
+923.2904,2026-12-04T12:55:36.276+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+923.3191,2026-12-04T12:55:36.305+00:00,0,recording,supervisor,running,{}
+923.3516,2026-12-04T12:55:36.337+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+923.3811,2026-12-04T12:55:36.367+00:00,0,recording,supervisor,running,{}
+923.4140,2026-12-04T12:55:36.400+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+923.4458,2026-12-04T12:55:36.432+00:00,0,recording,supervisor,running,{}
+923.5156,2026-12-04T12:55:36.501+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+923.6097,2026-12-04T12:55:36.595+00:00,0,recording,supervisor,running,{}
+923.6753,2026-12-04T12:55:36.661+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+923.7096,2026-12-04T12:55:36.695+00:00,0,recording,supervisor,running,{}
+923.9047,2026-12-04T12:55:36.890+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+923.9383,2026-12-04T12:55:36.924+00:00,0,recording,supervisor,running,{}
+924.0340,2026-12-04T12:55:37.020+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+924.0985,2026-12-04T12:55:37.084+00:00,0,recording,supervisor,running,{}
+924.1676,2026-12-04T12:55:37.153+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+924.2304,2026-12-04T12:55:37.216+00:00,0,recording,supervisor,running,{}
+924.2630,2026-12-04T12:55:37.249+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+924.3264,2026-12-04T12:55:37.312+00:00,0,recording,supervisor,running,{}
+924.3959,2026-12-04T12:55:37.382+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+924.4267,2026-12-04T12:55:37.412+00:00,0,recording,supervisor,running,{}
+924.5217,2026-12-04T12:55:37.507+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+924.6533,2026-12-04T12:55:37.639+00:00,0,recording,supervisor,running,{}
+924.7520,2026-12-04T12:55:37.738+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+924.7824,2026-12-04T12:55:37.768+00:00,0,recording,supervisor,running,{}
+924.9177,2026-12-04T12:55:37.903+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+924.9465,2026-12-04T12:55:37.932+00:00,0,recording,supervisor,running,{}
+925.1144,2026-12-04T12:55:38.100+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+925.1431,2026-12-04T12:55:38.129+00:00,0,recording,supervisor,running,{}
+944.7142,2026-12-04T12:55:57.700+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+944.7227,2026-12-04T12:55:57.708+00:00,0,recording,supervisor,running,{}
+944.9814,2026-12-04T12:55:57.967+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+945.1186,2026-12-04T12:55:58.104+00:00,0,recording,supervisor,running,{}
+945.4155,2026-12-04T12:55:58.401+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+945.4396,2026-12-04T12:55:58.425+00:00,0,recording,supervisor,running,{}
+945.5423,2026-12-04T12:55:58.528+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+945.5701,2026-12-04T12:55:58.556+00:00,0,recording,supervisor,running,{}
+951.2505,2026-12-04T12:56:04.236+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+951.3035,2026-12-04T12:56:04.289+00:00,0,recording,supervisor,running,{}
+952.4713,2026-12-04T12:56:05.457+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+952.4791,2026-12-04T12:56:05.465+00:00,0,recording,supervisor,running,{}
+952.6160,2026-12-04T12:56:05.602+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+952.6406,2026-12-04T12:56:05.626+00:00,0,recording,supervisor,running,{}
+952.6725,2026-12-04T12:56:05.658+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+952.8979,2026-12-04T12:56:05.884+00:00,0,recording,supervisor,running,{}
+992.6211,2026-12-04T12:56:45.607+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+993.1975,2026-12-04T12:56:46.183+00:00,0,recording,supervisor,running,{}
+993.2667,2026-12-04T12:56:46.252+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+993.4994,2026-12-04T12:56:46.485+00:00,0,recording,supervisor,running,{}
+993.7362,2026-12-04T12:56:46.722+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+993.7532,2026-12-04T12:56:46.739+00:00,0,recording,supervisor,running,{}
+993.7863,2026-12-04T12:56:46.772+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+994.0167,2026-12-04T12:56:47.002+00:00,0,recording,supervisor,running,{}
+994.0504,2026-12-04T12:56:47.036+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+994.1151,2026-12-04T12:56:47.101+00:00,0,recording,supervisor,running,{}
+994.1428,2026-12-04T12:56:47.129+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+994.1814,2026-12-04T12:56:47.167+00:00,0,recording,supervisor,running,{}
+994.2137,2026-12-04T12:56:47.199+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+994.2426,2026-12-04T12:56:47.228+00:00,0,recording,supervisor,running,{}
+994.2775,2026-12-04T12:56:47.263+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+994.3384,2026-12-04T12:56:47.324+00:00,0,recording,supervisor,running,{}
+994.3776,2026-12-04T12:56:47.363+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+994.4403,2026-12-04T12:56:47.426+00:00,0,recording,supervisor,running,{}
+994.6442,2026-12-04T12:56:47.630+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+994.6683,2026-12-04T12:56:47.654+00:00,0,recording,supervisor,running,{}
+994.9395,2026-12-04T12:56:47.925+00:00,0,recording,supervisor,wall guard: robot at the edge it is being pushed toward,{}
+996.0225,2026-12-04T12:56:49.008+00:00,0,stopped,record_stop,recording stopped,{}

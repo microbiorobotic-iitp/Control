@@ -1,0 +1,116 @@
+{
+ "scale_um_per_px": 28.968,
+ "scale_from": "2 mm channel width (channel_width.json)",
+ "channel_width_mm_nominal": 2.0,
+ "channel_width_mm_p10_p90": [
+  1.73,
+  2.34
+ ],
+ "field_of_view_mm": [
+  18.54,
+  13.9
+ ],
+ "particle_diameter_mm": 0.979,
+ "particle_diameter_mm_iqr": [
+  0.944,
+  1.008
+ ],
+ "particle_to_channel_width": 0.49,
+ "total_path_mm": 208.5,
+ "duration_s": 191.7,
+ "laps_unwrapped": 2.99,
+ "laps": [
+  {
+   "lap": 1,
+   "t_start_s": 0.0,
+   "duration_s": 71.7,
+   "path_mm": 77.8,
+   "mean_speed_mm_s": 1.085,
+   "mean_speed_diam_s": 1.11,
+   "fraction": 1.0
+  },
+  {
+   "lap": 2,
+   "t_start_s": 71.7,
+   "duration_s": 42.6,
+   "path_mm": 64.6,
+   "mean_speed_mm_s": 1.514,
+   "mean_speed_diam_s": 1.55,
+   "fraction": 1.0
+  },
+  {
+   "lap": 3,
+   "t_start_s": 114.4,
+   "duration_s": 74.1,
+   "path_mm": 65.0,
+   "mean_speed_mm_s": 0.877,
+   "mean_speed_diam_s": 0.9,
+   "fraction": 0.99
+  }
+ ],
+ "lap_path_mm_median_full_laps": 71.2,
+ "coils_on_median_speed_mm_s": 0.884,
+ "coils_on_mean_speed_mm_s": 1.15,
+ "peak_speed_mm_s_p99": 4.56,
+ "reynolds_median": 0.864,
+ "reynolds_p99": 4.46,
+ "stokes_drag_nN_median": 8.16,
+ "stokes_drag_nN_p99": 42.07,
+ "per_direction": {
+  "+X": {
+   "seconds": 16.5,
+   "median_speed_mm_s": 0.459,
+   "mean_speed_mm_s": 1.294,
+   "p90_speed_mm_s": 3.637,
+   "median_speed_diam_s": 0.47,
+   "stokes_drag_nN_at_median": 4.23,
+   "stokes_drag_nN_at_p90": 33.57,
+   "model_B_mT_dish_centre": 7.62,
+   "model_gradB_mT_per_mm_dish_centre": 0.923
+  },
+  "+Y": {
+   "seconds": 51.6,
+   "median_speed_mm_s": 1.042,
+   "mean_speed_mm_s": 1.301,
+   "p90_speed_mm_s": 2.7,
+   "median_speed_diam_s": 1.06,
+   "stokes_drag_nN_at_median": 9.62,
+   "stokes_drag_nN_at_p90": 24.91,
+   "model_B_mT_dish_centre": 7.62,
+   "model_gradB_mT_per_mm_dish_centre": 0.923
+  },
+  "-X": {
+   "seconds": 34.9,
+   "median_speed_mm_s": 1.222,
+   "mean_speed_mm_s": 1.296,
+   "p90_speed_mm_s": 2.553,
+   "median_speed_diam_s": 1.25,
+   "stokes_drag_nN_at_median": 11.28,
+   "stokes_drag_nN_at_p90": 23.56,
+   "model_B_mT_dish_centre": 7.62,
+   "model_gradB_mT_per_mm_dish_centre": 0.923
+  },
+  "-Y": {
+   "seconds": 68.8,
+   "median_speed_mm_s": 0.645,
+   "mean_speed_mm_s": 0.928,
+   "p90_speed_mm_s": 1.996,
+   "median_speed_diam_s": 0.66,
+   "stokes_drag_nN_at_median": 5.96,
+   "stokes_drag_nN_at_p90": 18.42,
+   "model_B_mT_dish_centre": 7.62,
+   "model_gradB_mT_per_mm_dish_centre": 0.923
+  }
+ },
+ "assumptions": [
+  "fluid: water at 20 C (eta 1.0 mPa s, rho 998 kg/m3), not recorded",
+  "drag: free-stream Stokes 6 pi eta a v, a lower bound; near the channel floor the drag is ~2-4x larger",
+  "B and grad B: coil model at the dish centre (no position calibration in the live run), not measured"
+ ],
+ "change_vs_old_scale": {
+  "old_um_per_px": 21.875,
+  "new_um_per_px": 28.968,
+  "factor": 1.324,
+  "note": "every length and speed in mm is multiplied by this factor; times, laps, directions are unchanged"
+ }
+}

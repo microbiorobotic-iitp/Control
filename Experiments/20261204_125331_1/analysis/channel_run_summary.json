@@ -1,0 +1,60 @@
+{
+ "frames": 5884,
+ "seconds": 191.7,
+ "frames_with_position": 5551,
+ "measured": 5201,
+ "interpolated": 350,
+ "laps": -2.98,
+ "path_length_px": 7198,
+ "path_length_mm": 208.5,
+ "mean_speed_um_s_coils_on": 1150.0,
+ "median_speed_um_s_coils_on": 883.9,
+ "scale_um_per_px": 28.968,
+ "scale_source": "2 mm channel (lumen) width = median 69.0 px over 869 cross-sections (analysis/channel_width.json); agrees with 14 mm across the 480 px frame height",
+ "commanded": {
+  "+X": {
+   "frames": 506,
+   "seconds": 16.5,
+   "median_speed_um_s": 458.8,
+   "p90_speed_um_s": 3637.5,
+   "frames_moving_gt5px_s": 447,
+   "median_abs_dir_error_deg_when_moving": 45.0,
+   "within_45deg_when_moving": 0.5
+  },
+  "+Y": {
+   "frames": 1585,
+   "seconds": 51.6,
+   "median_speed_um_s": 1042.0,
+   "p90_speed_um_s": 2699.9,
+   "frames_moving_gt5px_s": 1555,
+   "median_abs_dir_error_deg_when_moving": 17.0,
+   "within_45deg_when_moving": 0.67
+  },
+  "-X": {
+   "frames": 1071,
+   "seconds": 34.9,
+   "median_speed_um_s": 1222.2,
+   "p90_speed_um_s": 2553.3,
+   "frames_moving_gt5px_s": 986,
+   "median_abs_dir_error_deg_when_moving": 27.4,
+   "within_45deg_when_moving": 0.62
+  },
+  "-Y": {
+   "frames": 2112,
+   "seconds": 68.8,
+   "median_speed_um_s": 645.5,
+   "p90_speed_um_s": 1995.7,
+   "frames_moving_gt5px_s": 1956,
+   "median_abs_dir_error_deg_when_moving": 14.4,
+   "within_45deg_when_moving": 0.8
+  }
+ },
+ "duty": 1.0,
+ "wall_guard_frames": 169,
+ "live_tracker": {
+  "frames_with_position": 2443,
+  "within_10px_of_true": 0,
+  "fraction_of_frames_correct": 0.0,
+  "median_error_px_when_reporting": 227.1
+ }
+}

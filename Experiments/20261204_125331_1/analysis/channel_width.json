@@ -1,0 +1,39 @@
+{
+ "known_width_mm": 2.0,
+ "method": "stitched mosaic cross-sections along the track, perpendicular to the walls",
+ "edge_definition": "lumen edge = half level between the wall minimum and the lumen plateau (80th percentile between the walls)",
+ "cross_sections": 1127,
+ "unique_inliers": 869,
+ "lumen_width_px_median": 69.04,
+ "lumen_width_px_mean": 69.91,
+ "lumen_width_px_std": 8.49,
+ "lumen_width_px_p10_p90": [
+  59.8,
+  80.8
+ ],
+ "lumen_width_px_median_95ci": [
+  68.37,
+  70.07
+ ],
+ "wall_minimum_to_minimum_px_median": 107.0,
+ "scale_um_per_px": 28.968,
+ "scale_um_per_px_95ci_of_median": [
+  28.544,
+  29.255
+ ],
+ "scale_note": "the channel width varies around the track (p10-p90 above); the 2 mm is taken as the track-average lumen width",
+ "field_of_view_mm": [
+  18.54,
+  13.9
+ ],
+ "previous_scale_um_per_px": 21.875,
+ "previous_scale_source": "operator-stated 14 mm field of view",
+ "particle_radius_px_median": 16.9,
+ "particle_radius_px_iqr": [
+  16.3,
+  17.4
+ ],
+ "particle_radius_samples": 812,
+ "particle_diameter_um": 979.0,
+ "particle_to_channel_width": 0.49
+}
