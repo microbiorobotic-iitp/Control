@@ -1,0 +1,9 @@
+t_mono,t_utc,segment,source,kind,value,accepted,reason
+257.5855,2026-12-04T11:18:08.071+00:00,0,cli,set_mode,"""pwm""",1,mode=pwm dir=0.0deg mag=+0 duty (limit 1)
+257.5856,2026-12-04T11:18:08.071+00:00,0,cli,set_duty_limit,1.0,1,mode=pwm dir=0.0deg mag=+0 duty (limit 1)
+257.5857,2026-12-04T11:18:08.071+00:00,0,cli,set_direction,180.0,1,mode=pwm dir=180.0deg mag=+0 duty (limit 1)
+257.5857,2026-12-04T11:18:08.071+00:00,0,cli,arm,,1,mode=pwm dir=180.0deg mag=+0 duty (limit 1)
+258.0866,2026-12-04T11:18:08.572+00:00,0,cli,set_duty,0.8,1,mode=pwm dir=180.0deg mag=+0.8 duty (limit 1)
+259.5896,2026-12-04T11:18:10.075+00:00,0,cli,stop,,1,mode=pwm dir=180.0deg mag=+0 duty (limit 1)
+259.5900,2026-12-04T11:18:10.075+00:00,0,cli,stop,,1,mode=pwm dir=180.0deg mag=+0 duty (limit 1)
+261.0914,2026-12-04T11:18:11.577+00:00,0,cli,disarm,,1,mode=pwm dir=180.0deg mag=+0 duty (limit 1)

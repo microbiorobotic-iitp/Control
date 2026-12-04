@@ -1,0 +1,122 @@
+{
+  "video_file": "video.mkv",
+  "codec": "FFV1",
+  "lossless": true,
+  "codec_note": "FFV1 in Matroska, lossless (verified bit-exact with this OpenCV build)",
+  "container_fps_nominal": 30.0,
+  "frame_timestamps": "frames.csv (t_mono per frame, stamped in the camera grab thread); the container fps is nominal only",
+  "frame_size": [
+    640,
+    480
+  ],
+  "frames_written": 200,
+  "frames_dropped": 0,
+  "rows": {
+    "control": 200,
+    "inputs": 8,
+    "events": 9,
+    "electrical": 200,
+    "field": 200
+  },
+  "segments": [
+    {
+      "index": 0,
+      "t_mono_start": 183.9664023800001,
+      "t_utc_start": "2026-12-04T11:10:51.382+00:00",
+      "t_mono_end": 190.4726816379998,
+      "t_utc_end": "2026-12-04T11:10:57.888+00:00"
+    }
+  ],
+  "recorded_seconds": 6.506279257999722,
+  "files": {
+    "frames": "frames.csv",
+    "control": "control.csv",
+    "inputs": "inputs.csv",
+    "events": "events.csv",
+    "electrical": "electrical.csv",
+    "field": "field.csv"
+  },
+  "error": null,
+  "estimates": {
+    "method": "coil_model",
+    "model_version": "coil_model_v1 (thick-solenoid on-axis Fabry formula, 4-coil superposition, air core)",
+    "is_measured": false,
+    "electrical": {
+      "current": "bench table interpolation (exp.csv)",
+      "core_table": "without_core",
+      "core_stated": false,
+      "voltage": "not available"
+    },
+    "point": "particle position when pixel_size_um is known, else dish centre",
+    "pixel_size_um": 21.875,
+    "bench_table": {
+      "version": "bench_table_v1 (exp.csv, Y- coil, 2026-10)",
+      "file": "magnetic force analysis/exp.csv",
+      "sha256": "95eac88fdddee2d50d4e6debbd53ca0570260b6403b3b89de0b37d43735460dd",
+      "field_unit": "mT",
+      "measured_on": "Y- coil only; applied to every coil (assumption: identical coils)",
+      "points": {
+        "without_core": 20,
+        "with_core": 20
+      },
+      "anomalies": [
+        "with_core: current 0.5 at duty 0.05 exceeds later values; excluded from interpolation (presumed transcription error, kept in raw)",
+        "with_core: current 0.9 at duty 0.1 exceeds later values; excluded from interpolation (presumed transcription error, kept in raw)"
+      ]
+    },
+    "coil_model": {
+      "version": "coil_model_v1 (thick-solenoid on-axis Fabry formula, 4-coil superposition, air core)",
+      "solenoid": {
+        "inner_radius_mm": 5.0,
+        "outer_radius_mm": 15.0,
+        "length_mm": 38.0,
+        "turns": 790
+      },
+      "coils": [
+        {
+          "name": "xplus",
+          "axis": [
+            1.0,
+            0.0
+          ],
+          "pole_face_to_centre_mm": 10.0
+        },
+        {
+          "name": "xminus",
+          "axis": [
+            -1.0,
+            0.0
+          ],
+          "pole_face_to_centre_mm": 10.0
+        },
+        {
+          "name": "yplus",
+          "axis": [
+            0.0,
+            1.0
+          ],
+          "pole_face_to_centre_mm": 10.0
+        },
+        {
+          "name": "yminus",
+          "axis": [
+            0.0,
+            -1.0
+          ],
+          "pole_face_to_centre_mm": 10.0
+        }
+      ],
+      "assumptions": [
+        "on-axis formula applied at the projection on each coil axis (off-axis fall-off ignored)",
+        "field of each coil points along its axis into the workspace (polarity not measured)",
+        "air-core formula; iron cores not modelled",
+        "coils identical; superposition linear in current"
+      ]
+    }
+  },
+  "time_reference": {
+    "t0_utc": "2026-12-04T11:07:47.416031+00:00",
+    "monotonic_clock": "time.perf_counter",
+    "note": "t_mono columns are seconds since t0_utc on the monotonic clock; t_utc = t0_utc + t_mono"
+  }
+}
