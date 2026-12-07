@@ -47,12 +47,14 @@ def robot_geometry(tracker):
     return g
 
 
-def setup_tracker(cam, win, scale, cfg, tracker=None, tick=None):
+def setup_tracker(cam, win, scale, cfg, tracker=None, tick=None, live=None):
     """Returns a valid FastTracker (the same object if one was passed in), or None if the user quit.
     `tick`: optional function called every frame (navigate uses it to keep re-sending the held duty).
     `scale` (tracker_config.Scale) is changed in place when [ ] is pressed: call profiles.apply_scale afterwards."""
     tr = tracker if tracker is not None else SimpleTracker(scale.um_per_px, cfg)
     tr.set_scale(scale.um_per_px)
+    if live is not None:
+        live.bind(tr)                    # sidebar is available from the very first setup frame
     msg, col = ('Press R and drag a box around the robot' if not tr.valid else ''), (0, 255, 255)
     outl_u, outl_a, dirty = [], [], True
     cv2.setMouseCallback(win, lambda *a: None)
@@ -62,7 +64,9 @@ def setup_tracker(cam, win, scale, cfg, tracker=None, tick=None):
             tick()
         now = time.perf_counter()
         gray = to_gray(frame)
+        t0 = time.perf_counter()
         res = tr.step(gray, now) if tr.valid else None
+        trk_ms = (time.perf_counter() - t0) * 1000.0 if tr.valid else 0.0
         if dirty:
             outl_u, outl_a, dirty = _outlines(tr.excl_user), _outlines(tr.excl_auto), False
         view = frame.copy()
@@ -74,11 +78,14 @@ def setup_tracker(cam, win, scale, cfg, tracker=None, tick=None):
             cv2.circle(view, tuple(int(v) for v in res['center']), 2, (0, 0, 255), -1)
         _put(view, f"SETUP  {scale.key}x = {scale.um_per_px:.3f} um/px{'' if scale.verified else ' (UNVERIFIED)'}  "
                    f"{'robot OK' if res is not None else 'robot NOT found'}", 20)
-        _put(view, "R pick robot | K mask | B bg-refine | [ ] magnification | E lock exposure | ENTER accept | Q quit", 40)
+        _put(view, "R pick robot | K mask | T tuner | B bg-refine | [ ] magnification | E lock exposure | ENTER accept | Q quit", 40)
         if msg:
             _put(view, msg, 60, col)
-        cv2.imshow(win, view)
-        k = cv2.waitKey(1) & 0xFF
+        if live is not None:
+            k = live.show(win, view, ms=trk_ms, frame=frame)
+        else:
+            cv2.imshow(win, view)
+            k = cv2.waitKey(1) & 0xFF
 
         if k in (ord('q'), 27):
             return None
@@ -89,6 +96,8 @@ def setup_tracker(cam, win, scale, cfg, tracker=None, tick=None):
             msg, col = 'cannot accept: robot not found - press R', (0, 0, 255)
         elif k == ord('r'):
             rect = cv2.selectROI(win, frame, showCrosshair=False)
+            if live is not None:
+                live.reinstall()         # selectROI steals the mouse callback
             if rect[2] > 0 and rect[3] > 0:
                 ok, m = tr.learn(gray, rect, time.perf_counter())
                 msg, col = m, ((0, 255, 0) if ok else (0, 0, 255))

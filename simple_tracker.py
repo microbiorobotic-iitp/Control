@@ -236,6 +236,12 @@ class SimpleTracker:
         p = self.p
         H, W = gray.shape
         x0, y0, x1, y1 = win
+
+        if x1 - x0 < 4 or y1 - y0 < 4:
+            if dbg is not None:
+                dbg.clear()
+            return None, False
+
         ms = {}
         t_all = pc()
         b, dark, ms["blur"], ms["background"] = self._prepare(gray, win)
@@ -362,13 +368,20 @@ class SimpleTracker:
     # ------------------------------------------------------------ search window + preview + learn
     def _window(self, shape, ref, now, dt):
         H, W = shape
+        full = (0, 0, W, H)
+        if not np.all(np.isfinite(ref)):
+            return full
+        ref = np.clip(ref, [0, 0], [W - 1, H - 1])             # prediction may never leave the frame
         elapsed = max(now - self.t_good, dt)
         vmax = max(self._vmax(), 2.0 * float(np.linalg.norm(self.vel)))
         half = int(self.p.win_R * self.R + vmax * elapsed)
         if self.lost >= self.p.full_after or 2 * half >= 0.8 * min(H, W):
-            return (0, 0, W, H)
-        return (max(0, int(ref[0]) - half), max(0, int(ref[1]) - half),
-                min(W, int(ref[0]) + half), min(H, int(ref[1]) + half))
+            return full
+        win = (max(0, int(ref[0]) - half), max(0, int(ref[1]) - half),
+               min(W, int(ref[0]) + half), min(H, int(ref[1]) + half))
+        if win[2] - win[0] < 8 or win[3] - win[1] < 8:
+            return full
+        return win
 
     def preview(self, gray, dbg):
         """Run the pipeline on a frame WITHOUT touching the tracker state (used by the tuner when paused)."""
@@ -492,6 +505,10 @@ class SimpleTracker:
                 resid = center - pred
                 self.pos = pred + al * resid
                 self.vel = self.vel + be * resid / dt
+                vcap = 3.0 * self._vmax()
+                sp = float(np.linalg.norm(self.vel))
+                if sp > vcap:
+                    self.vel *= vcap / sp
                 if self.prev_meas is not None:
                     raw_v = (center - self.prev_meas) / dt
             else:

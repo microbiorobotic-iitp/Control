@@ -54,16 +54,22 @@ def quantize(v):
     return float(min(1.0, max(0.0, round(round(v / MIN_STEP) * MIN_STEP, 6))))
 
 
-def new_state():
+def new_state(start_duties=None):
     ladder = sorted(set(round(v, 6) for v in RAMP_LADDER + [C.MANUAL_RAMP_STEP]))
-    return dict(run=True, selected='w',
-                on={k: False for k in COIL_NAME},
-                pwm={k: quantize(C.DEFAULT_PWM) for k in COIL_NAME},
-                last_seen={},
-                ladder=ladder, ramp_idx=ladder.index(round(C.MANUAL_RAMP_STEP, 6)),
-                sent={},              # coil name -> duty actually written to the Arduino
-                rec_toggle=False)
-
+    st = dict(run=True, selected='w',
+              on={k: False for k in COIL_NAME},
+              pwm={k: quantize(C.DEFAULT_PWM) for k in COIL_NAME},
+              last_seen={},
+              ladder=ladder, ramp_idx=ladder.index(round(C.MANUAL_RAMP_STEP, 6)),
+              sent={},
+              rec_toggle=False)
+    if start_duties:                                  # continue from a duty that is already being applied
+        for k, name in COIL_NAME.items():
+            d = float(start_duties.get(name, 0.0))
+            if d > 0:
+                st['pwm'][k] = quantize(d)
+                st['on'][k] = True
+    return st
 
 def ramp_step(state):
     return state['ladder'][state['ramp_idx']]
@@ -72,6 +78,8 @@ def ramp_step(state):
 def decode_key(code):
     if code == -1:
         return None
+    if code in (13, 10):
+        return 'enter'
     if code in UP_CODES:
         return 'uparrow'
     if code in DOWN_CODES:
@@ -221,8 +229,71 @@ def stop_run(rec):
     print(f"[REC] saved {info['n_frames']} frames, dropped {info['dropped_frames']}, "
           f"{info['duration_s']:.1f}s, measured fps={info['measured_fps']}  -> {rec.folder}")
 
+def run_panel(cam, ard, exp, cam_win, start_duties=None, grab_fn=None):
+    """Coil dashboard for use inside navigate.py.
+    grab_fn(cam) -> (frame, t, track_res_or_None); if None, plain snapshots are used (no tracking).
+    ENTER / P : hand over -> returns dict {coil name: duty currently applied}, coils are LEFT ON.
+    ESC / closing the dashboard : coils off -> returns None."""
+    state = new_state(start_duties)
+    rec, handover = None, False
+    cv2.namedWindow(DASH)
+    apply_currents(ard, state)
+    try:
+        while state['run']:
+            if cv2.getWindowProperty(DASH, cv2.WND_PROP_VISIBLE) < 1:
+                break
+            if grab_fn is not None:
+                frame, t_frame, track_res = grab_fn(cam)
+            else:
+                frame, t_frame, track_res = cam.snapshot(), time.perf_counter(), None
+
+            track_row = {}
+            if track_res is not None and TRACK_DURING_RUN:
+                track_row = dict(x_px=track_res['center'][0], y_px=track_res['center'][1],
+                                 track_kind=track_res['kind'])
+            if rec is not None:
+                rec.log(frame, t=t_frame, **duty_columns(state['sent']),
+                        selected_coil=COIL_NAME[state['selected']], ramp_step=ramp_step(state), **track_row)
+
+            view = draw_preview(frame, rec)
+            if track_res is not None:
+                cx, cy = track_res['center']
+                cv2.circle(view, (int(cx), int(cy)), int(track_res['R']), (0, 255, 0), 1)
+            cv2.putText(view, 'MANUAL  [ENTER/P] hold + go automatic   [ESC] coils off',
+                        (10, view.shape[0] - 12), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (0, 255, 255), 2)
+            cv2.imshow(cam_win, view)
+            cv2.imshow(DASH, render_dashboard(state, rec))
+
+            key = decode_key(cv2.waitKeyEx(1))
+            if key in ('enter', 'p'):
+                handover = True
+                state['run'] = False
+            elif key is not None:
+                ev = key_down(state, key, t_frame)
+                if ev and rec is not None:
+                    rec.event(ev)
+
+            if state['rec_toggle']:
+                state['rec_toggle'] = False
+                if rec is None:
+                    rec = start_run(exp, state)
+                else:
+                    stop_run(rec)
+                    rec = None
+            apply_currents(ard, state)
+    finally:
+        if rec is not None:
+            stop_run(rec)
+        if not handover:
+            stop_all_coils(ard)
+        try:
+            cv2.destroyWindow(DASH)
+        except Exception:
+            pass
+    return dict(state['sent']) if handover else None
 
 def main():
+    from tracker import setup_tracker 
     exp_name = input('Experiment name (no spaces): ').strip() or 'manual'
     answers = ask_meta(META_QUESTIONS)
 

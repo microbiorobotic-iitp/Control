@@ -38,8 +38,13 @@ from tracker_config import Cfg, Scale
 from tracker_setup import robot_geometry, setup_tracker
 from vision import get_tracker, set_tracker, to_gray, track
 from crosstrack import CrossTrackCompensator, LateralDamper
+import json
+from live_tune import LIVE
+import tuner as TUNER
+from simple_tracker import Params
 
 HOLD = dict(direction=np.zeros(2), magnitude=0.0, lat=np.zeros(2)) # last duty sent in approach mode (kept during a reconfigure)
+LAST_RUN = {}        # dir / upp / mode of the most recent recorded run (for [T] tune last run)
 WIN = 'Microrobot Control'
 LOG_KEYS = ['t', 'x', 'y', 'target_speed', 'raw_speed', 'filtered_speed', 'error_v',
             'P_term', 'I_term', 'D_term', 'magnitude', 'cross_track', 'seg_idx', 'ff_x', 'ff_y', 'base', 'pwm_sent']
@@ -53,9 +58,16 @@ COLUMNS = (['mode', 'phase', 'kind', 'um_per_px', 'x_px', 'y_px', 'x_um', 'y_um'
 
 
 # ----------------------------------------------------------------- small helpers
+def have_tracker():
+    try:
+        return get_tracker() is not None
+    except Exception:
+        return False
+
 def grab(cam):
-    """-> raw frame, its timestamp, tracker result (or None), tracker time in ms."""
     frame, t = cam.snapshot_t()
+    if not have_tracker():
+        return frame, t, None, 0.0
     t0 = time.perf_counter()
     res = track(to_gray(frame), t)
     return frame, t, res, (time.perf_counter() - t0) * 1000.0
@@ -85,19 +97,56 @@ def motors_off(ard):
         currents(ard, [0, 0], 0)
     except Exception:
         traceback.print_exc()
+def log_params(rec):
+    """Write every slider change made in the sidebar into events.csv of the running recording."""
+    for k, old, new in LIVE.pop_log():
+        rec.event(f'param {k}: {old} -> {new}')
 
+
+def tune_last_run():
+    """Full 9-panel tuner.py in the SAME window on the raw video of the last run."""
+    d = LAST_RUN.get('dir')
+    if not d:
+        return 'no run recorded yet'
+    video = os.path.join(d, 'video.avi')
+    if not os.path.exists(video):
+        return 'last run has no video.avi'
+    try:
+        params = Params.load(os.path.join(d, 'simple_params.json'))      # parameters used DURING that run
+    except Exception:
+        params = None
+    mask = os.path.join(d, 'mask.png')
+    LIVE.passthrough = True
+    try:
+        TUNER.run_tuner([video], upp=LAST_RUN['upp'], params=params,
+                        mask=mask if os.path.exists(mask) else None,
+                        win=WIN, live_params=get_tracker().p)
+    finally:
+        LIVE.passthrough = False
+        LIVE.reinstall()
+        LIVE.dirty = True
+    return 'tuner closed (E inside the tuner copies params to the live tracker)'
 
 def start_run(exp, mode, profile, scale, extra):
     """Make the run folder + recorder; also save a reference frame and the mask for later analysis."""
     run_dir = exp.new_run_dir()
-    trk = get_tracker()
+    trk = get_tracker() if have_tracker() else None
     info = dict(mode=mode, fluid=profile['fluid'], profile=profile['name'], um_per_px=scale.um_per_px,
                 magnification=scale.key, magnification_verified=scale.verified,
-                robot_diameter_um=2 * trk.R * scale.um_per_px, settings=profile[mode], tracker_params=asdict(trk.p), **extra)
+                settings=profile[mode], **extra)
+    if trk is not None:
+        info.update(robot_diameter_um=2 * trk.R * scale.um_per_px, tracker_params=asdict(trk.p))
     rec = Recorder(run_dir, COLUMNS, fps=C.RECORD_FPS, codec=getattr(C, 'RECORD_CODEC', 'MJPG'), info=info)
-    m = trk.exclusion_total()
-    if m is not None:
-        cv2.imwrite(os.path.join(run_dir, 'mask.png'), m)
+    if trk is not None:
+        m = trk.exclusion_total()
+        if m is not None:
+            cv2.imwrite(os.path.join(run_dir, 'mask.png'), m)
+        trk.p.save(os.path.join(run_dir, 'simple_params.json'))          # parameters at the START of this run
+        if trk.valid:                                                    # robot box so tuner.py auto-learns on this video
+            r = 1.6 * trk.R
+            with open(os.path.join(run_dir, 'video.avi.init.json'), 'w') as f:
+                json.dump(dict(frame=0, rect=[float(trk.pos[0] - r), float(trk.pos[1] - r), 2 * r, 2 * r]), f)
+    LAST_RUN.update(dir=run_dir, upp=scale.um_per_px, mode=mode)
     return run_dir, rec
 
 
@@ -117,6 +166,50 @@ def sync_hold(holder):
     HOLD['direction'] = holder.vec / m if m > 1e-6 else np.zeros(2)
     HOLD['lat'] = np.zeros(2)
 
+def manual_panel(cam, ard, exp, start_vec=None):
+    """Open the coil dashboard from new_manual.py. start_vec = duty (coil frame) to continue from.
+    Returns a ConstantHolder (ENTER/P) or None (ESC -> coils off)."""
+    import new_manual as NM
+    start = None
+    if start_vec is not None and np.linalg.norm(start_vec) > 1e-6:
+        m = float(np.linalg.norm(start_vec))
+        start = duties_from_vector(start_vec / m, m)       # vector -> per-coil duties
+    sent = NM.run_panel(cam, ard, exp, WIN, start_duties=start,
+                        grab_fn=lambda c: grab(c)[:3])    # grab works with or without a tracker
+    if sent is None:
+        motors_off(ard)
+        HOLD['magnitude'] = 0.0
+        HOLD['lat'] = np.zeros(2)
+        return None
+    vec = np.array([sent.get('xplus', 0.0) - sent.get('xminus', 0.0),
+                    sent.get('yplus', 0.0) - sent.get('yminus', 0.0)])
+    if np.linalg.norm(vec) < 1e-6:
+        motors_off(ard)
+        return None
+    holder = ConstantHolder(vec, C.MAX_PWM)
+    sync_hold(holder)
+    return holder
+
+
+def startup_choice(cam, ard, holder=None):
+    """Live camera before the tracker exists. S/ENTER = select robot, M = manual coil panel, Q = quit."""
+    while True:
+        frame, t = cam.snapshot_t()
+        if holder is not None:
+            send_vec(ard, holder.vec, holder.cap)          # keep the held duty alive on this screen
+        img = frame.copy()
+        for i, s in enumerate(["START   [S] select robot (tracker set-up)   [M] manual coil control   [Q] quit",
+                               "If the robot is in a dark spot: press M, drive it into view, then ENTER/P and S",
+                               f"holding duty: {np.linalg.norm(holder.vec):.4f}" if holder is not None else ""]):
+            cv2.putText(img, s, (10, 22 + 20 * i), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (0, 255, 255), 2, cv2.LINE_AA)
+        cv2.imshow(WIN, img)
+        k = cv2.waitKey(1) & 0xFF
+        if k in (ord('s'), 13, 10):
+            return 's'
+        if k == ord('m'):
+            return 'm'
+        if k == ord('q'):
+            return 'q'
 
 def run_manual(cam, ard, exp, profile, scale, win, holder=None):
     """Ramp PWM along one direction (COIL frame, y up). No robot needed.
@@ -127,7 +220,7 @@ def run_manual(cam, ard, exp, profile, scale, win, holder=None):
     ramp, cap = p.get('ramp_per_s', 0.005), p.get('max_pwm', 0.5)
     rot = np.radians(p.get('rot_step_deg', 15))
     upp = scale.um_per_px
-    trk = get_tracker()
+    trk = get_tracker() if have_tracker() else None
 
     if holder is not None and np.linalg.norm(holder.vec) > 1e-6:      # re-entering from a hold
         mag = float(np.linalg.norm(holder.vec)); d = holder.vec / mag
@@ -157,18 +250,25 @@ def run_manual(cam, ard, exp, profile, scale, win, holder=None):
             row.update(duty_columns(duties_from_vector(d, mag)))
             rec.log(frame, t=t, **row)
 
+            img = None  
             if C.VISUALIZE:
-                pos = res['center'] if res is not None else trk.pos
                 hud = [f"MANUAL  PWM {mag:.4f}/{cap:.2f}  dir ({d[0]:+.2f},{d[1]:+.2f})  ramp {('+' if ramp_dir > 0 else '-' if ramp_dir < 0 else 'off')} {ramp:.4f}/s",
-                       "[W/A/S/D] dir  [, .] rotate  [+/-] ramp  [SPACE] freeze  [ENTER/M] hold+menu  [Q] stop",
+                       "[W/A/S/D] dir  [, .] rotate  [+/-] ramp  [SPACE] freeze  [ENTER/P] hold + go automatic  [Q] stop",
                        f"{'robot OK' if res is not None else 'no robot (fine in manual)'}"]
-                cv2.imshow(win, draw_scene(frame, pos, trk.R, None,
-                                           dict(hud=hud, lost=res is None, img_dir=np.array([d[0], -d[1]])),
-                                           trk.last_contour))
-            k = cv2.waitKey(1) & 0xFF
+                if trk is not None:
+                    pos = res['center'] if res is not None else trk.pos
+                    img = draw_scene(frame, pos, trk.R, None,
+                                    dict(hud=hud, lost=res is None, img_dir=np.array([d[0], -d[1]])),
+                                    trk.last_contour)
+                else:
+                    img = frame.copy()
+                    for i, s in enumerate(hud):
+                        cv2.putText(img, s, (10, 20 + 18 * i), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 0), 1, cv2.LINE_AA)
+            k = LIVE.show(win, img, ms=trk_ms, frame=frame)     
+            log_params(rec)
             if k == ord('q'):
                 rec.event('manual stopped'); break
-            elif k in (13, 10, ord('m')):
+            elif k in (13, 10, ord('m'), ord('p')):
                 status = 'hold'; rec.event(f'manual -> hold {mag:.4f}'); break
             elif k == ord('w'): d = np.array([0.0, 1.0])
             elif k == ord('s'): d = np.array([0.0, -1.0])
@@ -197,9 +297,14 @@ def run_approach(cam, ard, exp, profile, scale, raw_goals, win, resume=False):
     resume=True: continue after a reconfigure WITHOUT dropping the duty to zero (PWM slew starts from the held value)."""
     upp = scale.um_per_px
     trk = get_tracker()
-    frame, t, res, _ = wait_for_robot(cam)
+    frame, t, res, _ = wait_for_robot(cam, timeout=5.0 if resume else 2.0)
     if res is None:
         print('Robot not found - cannot start')
+        if resume:                                   # keep pushing, let the user go manual
+            return {}, np.empty((0, 2)), 'no_robot'
+        motors_off(ard)
+        HOLD['magnitude'] = 0.0
+        HOLD['lat'] = np.zeros(2)
         return {}, np.empty((0, 2)), 'aborted'
     bot_pos, bot_r = res['center'].copy(), res['R']
 
@@ -210,16 +315,22 @@ def run_approach(cam, ard, exp, profile, scale, raw_goals, win, resume=False):
     seg_origin = bot_pos.copy()          # start of the CURRENT line (moves to the robot at every waypoint)
     log = {k: [] for k in LOG_KEYS}
     status = 'aborted'
-    prev_mag = HOLD['magnitude'] if resume else 0.0
-    pid = VelocityPID(profile['approach'], u0=prev_mag)
+    # the duty we were already sending (manual hold) becomes the static baseline;
+    # the PID push starts from ZERO along the goal direction and is added on top of it
+    if resume:
+        v_base0 = HOLD['direction'] * HOLD['magnitude']
+    else:
+        v_base0 = np.zeros(2)
+    prev_mag = 0.0
+    pid = VelocityPID(profile['approach'], u0=0.0)
     ct = CrossTrackCompensator(profile['approach'], upp, b0=HOLD['lat'] if resume else None)
     dmp = LateralDamper(profile['approach'], upp)
     # low-pass + rate limit on the FINAL duty vector (coil frame): keeps the signal continuous
     sm = VectorSmoother(tau=0.25, max_rate=profile['approach'].get('vec_slew_per_s', 0.15),
                         v0=(HOLD['direction'] * HOLD['magnitude']) if resume else None)
     trail = deque(maxlen=300)
-    v_base = np.zeros(2)       # baseline duty carried over from the previous goal(s), coil frame
-    last_main = np.zeros(2)    # main duty (baseline + this segment's push) sent in the previous frame, without lat/damp
+    v_base = v_base0.copy()    # baseline duty (manual hold, or carried over from previous goals), coil frame
+    last_main = v_base0.copy() # so a waypoint switch on the first frame also keeps the baseline
     last_print = 0.0
     t_cam_prev = None                        # camera timestamp of the previous processed frame (None -> fallback dt)
 
@@ -249,14 +360,17 @@ def run_approach(cam, ard, exp, profile, scale, raw_goals, win, resume=False):
                     currents(ard, [0, 0], 0)
                     prev_mag = 0.0
                     sm.v[:] = 0                                                      # drop the smoother state too
+                    v_base[:] = 0
+                    last_main[:] = 0
                     HOLD['magnitude'] = 0.0
                     pid = VelocityPID(profile['approach'], u0=prev_mag)              # drop the old integral state
                     ct.release()
                     dmp.reset()
                 t_cam_prev = None                    # avoid a huge dt when it comes back
-                if C.VISUALIZE:
-                    cv2.imshow(win, draw_scene(frame, bot_pos, bot_r, raw_goals, dict(lost=True), trk.last_contour))
-                key = cv2.waitKey(1) & 0xFF
+                img = draw_scene(frame, bot_pos, bot_r, raw_goals,
+                                 dict(lost=True, hud=["ROBOT LOST   [M] manual   [R] reconfigure   [Q] stop   [T] tuner"]),
+                                 trk.last_contour) if C.VISUALIZE else None
+                key = LIVE.show(win, img, ms=trk_ms, frame=frame)
             else:
                 bot_pos = C.ALPHA_POS * res['center'] + (1 - C.ALPHA_POS) * bot_pos   # set ALPHA_POS = 1.0 in config.py
                 bot_r = res['R']
@@ -358,6 +472,7 @@ def run_approach(cam, ard, exp, profile, scale, raw_goals, win, resume=False):
                 rec.log(frame, t=t, **row)                          # RAW frame: nothing is drawn on it
 
                 trail.append(bot_pos.copy())
+                img = None
                 if C.VISUALIZE:
                     # carrot is now only a visual marker: a point LOOKAHEAD px ahead on the original line
                     carrot = seg_start + min(proj + C.LOOKAHEAD, seg_len) * u_true
@@ -367,11 +482,12 @@ def run_approach(cam, ard, exp, profile, scale, raw_goals, win, resume=False):
                         img_dir=np.array([cmd_dir[0], -cmd_dir[1]]),
                         hud=[f"APPROACH seg {seg_idx + 1}/{num_seg}  goal {dist_final * upp:.0f}um  xtrack {ct_true * upp:+.0f}um",
                              f"speed {forward_speed * upp:.0f} (filt {pid_out['filtered_speed'] * upp:.0f}) / target {pid_out['target_speed'] * upp:.0f} um/s",
-                             f"PWM {magnitude:.4f} (base {pid_out['base']:.4f})  {scale.key}x {upp:.2f}um/px   [R] reconfigure  [Q] stop",
+                             f"PWM {magnitude:.4f} (base {pid_out['base']:.4f})  {scale.key}x {upp:.2f}um/px   [M] manual  [R] reconfigure  [Q] stop",
                              f"line-follow  lat ({lat_vec[0]:+.3f},{lat_vec[1]:+.3f})  {trk.last_kind}  rec backlog {rec.backlog}"])
-                    cv2.imshow(win, draw_scene(frame, bot_pos, bot_r, raw_goals, debug, trk.last_contour))
-                key = cv2.waitKey(1) & 0xFF
+                    img = draw_scene(frame, bot_pos, bot_r, raw_goals, debug, trk.last_contour)
+                key = LIVE.show(win, img, ms=trk_ms, frame=frame)
 
+            log_params(rec)
             if key == ord('q'):
                 rec.event('stopped by user')
                 break
@@ -379,17 +495,22 @@ def run_approach(cam, ard, exp, profile, scale, raw_goals, win, resume=False):
                 rec.event('reconfigure requested')
                 status = 'reconfigure'
                 break
+            if key == ord('m'):                       # switch to manual, keep the current duty
+                rec.event('switch to manual')
+                status = 'manual'
+                break
         except Exception:
             traceback.print_exc()
             rec.event('exception')
             break
 
-    if status == 'reconfigure':
-        # do NOT zero the duty: the meniscus would pull the robot away while magnification / robot are re-selected
-        HOLD['magnitude'] *= profile['approach']['reconfigure_hold_scale']
+    if status in ('reconfigure', 'manual'):
+        # do NOT zero the duty: the meniscus would pull the robot away
+        if status == 'reconfigure':
+            HOLD['magnitude'] *= profile['approach']['reconfigure_hold_scale']
         currents(ard, HOLD['direction'], HOLD['magnitude'])
-        rec.event(f"holding duty {HOLD['magnitude']:.4f} during reconfigure")
-        print(f"[hold] keeping the last duty ({HOLD['magnitude']:.4f}) while you reconfigure")
+        rec.event(f"holding duty {HOLD['magnitude']:.4f} ({status})")
+        print(f"[hold] keeping the last duty ({HOLD['magnitude']:.4f}) for {status}")
     elif status == 'reached':
         HOLD['pos'] = bot_pos.copy()          # duty is KEPT; main() hands it to a PositionHolder
         rec.event(f"goal reached, keeping duty {HOLD['magnitude']:.4f}")
@@ -425,8 +546,7 @@ def select_direction(win, cam, tick=None):
                                 (0, 255, 255), 2, tipLength=0.05)
         cv2.putText(img, 'ACTION: click the pull direction, ENTER to confirm, Q to cancel', (10, 20),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.55, (0, 0, 0), 1)
-        cv2.imshow(win, img)
-        k = cv2.waitKey(1) & 0xFF
+        k = LIVE.show(win, img, frame=frame)
         if k == ord('q'):
             break
         if k in (13, 10) and pt['p'] is not None and res is not None:
@@ -536,6 +656,7 @@ def run_action(cam, ard, exp, profile, scale, win, holder=None):
                     status = 'done'
                     break
 
+            img = None
             if C.VISUALIZE:
                 img = frame.copy()
                 if res is not None:
@@ -549,8 +670,9 @@ def run_action(cam, ard, exp, profile, scale, win, holder=None):
                     cv2.circle(img, tuple(int(v) for v in ref_pt), 5, (255, 255, 0), 2)     # where the robot SHOULD be
                 for i, s in enumerate(hud):
                     cv2.putText(img, s, (10, 20 + 18 * i), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 0), 1, cv2.LINE_AA)
-                cv2.imshow(win, img)
-            if cv2.waitKey(1) & 0xFF == ord('q'):        # the ONLY key in action mode
+            k = LIVE.show(win, img, ms=trk_ms, frame=frame)
+            log_params(rec)
+            if k == ord('q'):                            # still the ONLY stop key; T/Tab just toggle the sidebar
                 rec.event('stopped by user')
                 break
         except Exception:
@@ -566,14 +688,12 @@ def run_action(cam, ard, exp, profile, scale, win, holder=None):
 
 
 # ----------------------------------------------------------------- menu + session
-MENU_LINES = ["MENU [M] manual  [P] approach   [A] action   [G] new goals   [R] robot / magnification / mask   "
-              "[F] reload profile   [Q] quit"]
-
-
+MENU_LINES = ["MENU [M] manual [P] approach [A] action [G] goals [R] robot/mag/mask [T] tune last run [F] reload [Q] quit"
+              "   (Tab = live tuner sidebar)"]
 def menu(cam, win, goals, scale, profile, note='', holder=None, ard=None):
     t_prev = time.perf_counter()
     while True:
-        frame, t, res, _ = grab(cam)
+        frame, t, res, ms = grab(cam)
         now = time.perf_counter()
         dt = max(now - t_prev, 1e-3)
         t_prev = now
@@ -585,24 +705,34 @@ def menu(cam, win, goals, scale, profile, note='', holder=None, ard=None):
         pos = res['center'] if res is not None else trk.pos
         hud = MENU_LINES + [f"{scale.key}x = {scale.um_per_px:.3f} um/px | fluid {profile['fluid']} | "
                             f"{'robot OK' if res is not None else 'ROBOT NOT FOUND'}", note]
-        cv2.imshow(win, draw_scene(frame, pos, trk.R, goals if goals is not None and len(goals) else None,
-                                   dict(hud=hud, lost=res is None), trk.last_contour))
-        k = cv2.waitKey(1) & 0xFF                           # always runs, so the window stays alive
-        if k != 255 and chr(k).lower() in 'pagrfqm':
+        img = draw_scene(frame, pos, trk.R, goals if goals is not None and len(goals) else None,
+                         dict(hud=hud, lost=res is None), trk.last_contour)
+        k = LIVE.show(win, img, ms=ms, frame=frame, consume_t=False)    # here T = tune last run, Tab = sidebar
+        if k != 255 and chr(k).lower() in 'pagrfqmt':
             return chr(k).lower()
-
 
 def reconfigure(cam, scale, tcfg, profile, ard=None, hold=False):
     """Magnification / robot / mask. Returns the tracker (or None if the user quit the set-up).
     hold=True: keep re-sending the held duty every frame while the user works (duty never drops to 0)."""
     tick = (lambda: currents(ard, HOLD['direction'], HOLD['magnitude'])) if hold else None
-    tracker = setup_tracker(cam, WIN, scale, tcfg, get_tracker(), tick=tick)
+    tracker = setup_tracker(cam, WIN, scale, tcfg, get_tracker(), tick=tick, live=LIVE)
     if tracker is not None:
         set_tracker(tracker)
         profiles.apply_scale(profile, scale.um_per_px)
         display.set_scale(scale.um_per_px)
     return tracker
 
+def after_manual(cam, scale, tcfg, profile, ard, exp, goals):
+    """Manual -> setup screen (reselect robot / mask / tune) with the manual duty held.
+    Returns (ok, goals). ok=False means the user quit the setup."""
+    upp_before = scale.um_per_px
+    if reconfigure(cam, scale, tcfg, profile, ard, hold=True) is None:
+        return False, goals
+    exp.update_meta(robot_geometry=robot_geometry(get_tracker()), magnification=scale.key,
+                    um_per_px=scale.um_per_px)
+    if abs(scale.um_per_px - upp_before) > 1e-9:         # zoom changed: old goals are meaningless
+        goals = ask_goals(cam)
+    return True, goals
 
 def ask_goals(cam):
     frame, t, res, _ = wait_for_robot(cam)
@@ -621,33 +751,52 @@ def main():
     scale.check_resolution(*C.FRAME_SIZE)
 
     print('Connecting to Arduino...')
-    ard = Arduino(C.ARDUINO_PORT, C.PINS)
+    arpyd = Arduino(C.ARDUINO_PORT, C.PINS)
     print('Initializing Camera...')
     cam = Camera()
     cam.warmup()
     cv2.namedWindow(WIN)
+    LIVE.install(WIN)
 
     tcfg = Cfg()
     tcfg.max_speed_um_s = profile['tracker_max_speed_um_s']
     tracker = None
     try:
-        tracker = setup_tracker(cam, WIN, scale, tcfg)
+        profiles.apply_scale(profile, scale.um_per_px)
+        display.set_scale(scale.um_per_px)
+
+        exp = Experiment(exp_name, answers=dict(fluid=fluid), geometry={},
+                         settings=dict(profile=profile, tracker=asdict(tcfg), magnification=scale.key,
+                                       um_per_px=scale.um_per_px),
+                         root=getattr(C, 'EXPERIMENT_DIR', 'experiments'))
+
+        holder = None
+        while True:                                      # start screen: select robot OR go manual
+            c = startup_choice(cam, ard, holder)
+            if c == 'q':
+                return
+            if c == 'm':
+                start_vec = holder.vec if holder is not None else None
+                holder = manual_panel(cam, ard, exp, start_vec)
+                continue
+            break                                         # 's'
+
+        tick = None
+        if holder is not None:                            # duty keeps being re-sent during tracker set-up
+            sync_hold(holder)
+            tick = lambda: currents(ard, HOLD['direction'], HOLD['magnitude'])
+        tracker = setup_tracker(cam, WIN, scale, tcfg, tick=tick, live=LIVE)
         if tracker is None:
             return
         set_tracker(tracker)
-        profiles.apply_scale(profile, scale.um_per_px)
-        display.set_scale(scale.um_per_px)
         print(profiles.summary(profile, scale.um_per_px))
+        exp.update_meta(robot_geometry=robot_geometry(tracker), tracker=asdict(tcfg),
+                        tracker_params=asdict(tracker.p))
 
-        exp = Experiment(exp_name, answers=dict(fluid=fluid), geometry=robot_geometry(tracker),
-                         settings=dict(profile=profile, tracker=asdict(tcfg), tracker_params=asdict(tracker.p), magnification=scale.key,
-                                       um_per_px=scale.um_per_px),
-                         root=getattr(C, 'EXPERIMENT_DIR', 'experiments'))
         goals = ask_goals(cam)
         note = ''
         choice = 'p' if len(goals) else None
         resume = False
-        holder = None
 
         while True:
             if choice is None:
@@ -681,26 +830,47 @@ def main():
                         choice = None
                         continue
 
-                resume = isinstance(holder, ConstantHolder)
-                if resume:
+                if isinstance(holder, ConstantHolder):       # coming from a manual hold
                     sync_hold(holder)
+                    resume = True
+                old_holder = holder
                 holder = None
                 log, path_pts, status = run_approach(cam, ard, exp, profile, scale, goals, WIN, resume=resume)
                 resume = False
+
                 if len(log.get('t', [])):
                     save_log(log, dict(profile=profile, um_per_px=scale.um_per_px, magnification=scale.key,
                                        raw_goals=goals, path_pts=path_pts, status=status,
                                        timestamp=datetime.now().strftime('%d-%b-%Y %H:%M:%S')), exp_name)
-                if status == 'reconfigure':                   # allowed in approach mode: reconfigure, then go on
+
+                if status == 'no_robot':                     # still holding, go drive it into view
+                    holder = old_holder
+                    note = 'robot not found - still holding, press [M] to drive'
+                    choice = 'm'
+                    continue
+
+                if status == 'manual':                       # M pressed during approach
+                    holder = manual_panel(cam, ard, exp, HOLD['direction'] * HOLD['magnitude'])
+                    if holder is not None:                   # ENTER/P -> setup screen, NOT automatic
+                        ok, goals = after_manual(cam, scale, tcfg, profile, ard, exp, goals)
+                        if not ok:
+                            break
+                        note = 'holding manual duty - [P] continue automatic'
+                    else:
+                        note = 'manual stopped'
+                    choice = None                            # back to the menu
+                    continue
+
+                if status == 'reconfigure':
                     if reconfigure(cam, scale, tcfg, profile, ard, hold=True) is None:
-                        break                                 # (finally: motors off)
+                        break
                     exp.update_meta(robot_geometry=robot_geometry(get_tracker()), magnification=scale.key,
                                     um_per_px=scale.um_per_px)
                     goals = ask_goals(cam)
                     if len(goals):
-                        choice, resume = 'p', True            # continue from the held duty
+                        choice, resume = 'p', True
                     else:
-                        motors_off(ard)                       # nothing to continue: do not keep pushing
+                        motors_off(ard)
                         HOLD['magnitude'] = 0.0
                         HOLD['lat'] = np.zeros(2)
                         choice = None
@@ -710,14 +880,23 @@ def main():
                     holder = PositionHolder(HOLD['pos'], HOLD['direction'] * HOLD['magnitude'],
                                             scale.um_per_px, profile['action'])
                 note = f'approach {status}'
+
             elif choice == 'a':
                 status = run_action(cam, ard, exp, profile, scale, WIN, holder)
                 if status != 'cancelled':
                     holder = None                          # run_action already switched the motors off
                 note = f'action {status}'
+            elif choice == 't':
+                note = tune_last_run()
             elif choice == 'm':
-                _, holder = run_manual(cam, ard, exp, profile, scale, WIN, holder)
-                note = 'manual hold' if holder is not None else 'manual stopped'
+                start_vec = holder.vec if isinstance(holder, ConstantHolder) else None
+                holder = manual_panel(cam, ard, exp, start_vec)
+                if holder is not None:
+                    if not ok:
+                        break
+                    note = 'holding manual duty - [P] continue automatic'
+                else:
+                    note = 'manual stopped'
             choice = None
     finally:
         print('Shutting down safely...')

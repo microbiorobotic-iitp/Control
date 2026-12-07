@@ -1,34 +1,34 @@
 #!/usr/bin/env python3
 """
-annotate_video.py - track the micro-robot in a recorded video and BURN the analysis into a new video.
+annotate_video.py (v2, for simple_tracker.SimpleTracker)
+Track the micro-robot in a recorded video, BURN the analysis into a new video, and compute
+control-performance numbers (speed + direction) that can be quoted in a paper.
 
 Burned into every frame:
   * outer boundary of the robot (green) and its centre
-  * MEASURED velocity vector (cyan arrow)           <- from the tracked positions
-  * DESIRED  velocity vector (orange arrow)         <- from your input (um/s)
-  * text: time, measured speed + direction, desired speed + direction, errors
-  * bottom panel: speed-vs-time and direction-vs-time, measured vs desired, with a moving cursor
+  * MEASURED velocity vector (cyan arrow)   <- from the tracked positions
+  * DESIRED  velocity vector (orange arrow) <- from your input (um/s)
+  * text: time, measured/desired speed + direction, errors, scale bar
+  * bottom panel: speed-vs-time and direction-vs-time, measured vs desired, moving cursor
+
+Outputs:  <out>.mp4   <out>.csv (per frame)   <out>_metrics.json   <out>_metrics.txt (paper-ready)
 
 CONVENTIONS
-  * velocity vectors (vx, vy) are in IMAGE axes, same as track_out.csv:  +x = right, +y = DOWN, um/s
-  * directions / angles are SCREEN angles in degrees: 0 = right, 90 = up, 180 = left, -90 = down
-  * arrow lengths are velocity * --arrow-s seconds (same scale for both arrows, so they are comparable)
+  * velocity vectors (vx, vy) are IMAGE axes: +x = right, +y = DOWN, um/s
+  * angles are SCREEN angles in degrees: 0 = right, 90 = up, 180 = left, -90 = down
+  * angle error = measured - desired, wrapped to [-180, 180]  (positive = counter-clockwise on screen)
+  * speed error = measured speed - desired speed (signed)
 
 EXAMPLES
-  # constant desired velocity: 150 um/s toward the upper-right (45 deg)
   python annotate_video.py --video test.avi --mag 2 --init 615 577 50 50 --target-speed 150 --target-angle 45
-
-  # constant desired velocity as a vector (image axes, +y down): 100 um/s right, 50 um/s down
   python annotate_video.py --video test.avi --init 615 577 50 50 --target-vel 100 50
-
-  # desired velocity changing in time, from a csv  (header: t_s,vx_um_s,vy_um_s   or   t_s,speed_um_s,angle_deg)
   python annotate_video.py --video test.avi --init 615 577 50 50 --target-csv desired.csv
-
-  # no desired velocity, only the measurement; pick the robot with the mouse
-  python annotate_video.py --video test.avi --mag 2
+  python annotate_video.py --video test.avi --mag 2 --target-speed 150 --target-angle 45 --skip-s 1.0
 """
 import argparse
+import glob
 import csv
+import json
 import os
 import sys
 
@@ -36,8 +36,8 @@ import cv2
 import numpy as np
 
 from camera import VideoSource
-from config import Cfg, Scale
-from fast_tracker import FastTracker
+from tracker_config import Cfg, Scale
+from simple_tracker import SimpleTracker, Params
 
 MEAS = (255, 255, 0)     # BGR cyan   - measured
 GOAL = (0, 140, 255)     # BGR orange - desired
@@ -59,7 +59,7 @@ def pick_roi(frame):
     return [x / pv for x in r]
 
 
-def track_video(a, cfg, scale):
+def track_video(a, cfg, scale, params):
     src = VideoSource(a.video)
     first = src.read()
     if first is None:
@@ -67,7 +67,7 @@ def track_video(a, cfg, scale):
     frame, t, _ = first
     scale.check_resolution(*src.size)
 
-    tr = FastTracker(scale.um_per_px, cfg)
+    tr = SimpleTracker(scale.um_per_px, cfg, params=params)
     if a.mask and os.path.exists(a.mask):
         tr.set_user_mask(cv2.imread(a.mask, cv2.IMREAD_GRAYSCALE))
     rect = a.init if a.init else pick_roi(frame)
@@ -143,7 +143,7 @@ def make_target(a, T):
             vx, vy = d["speed_um_s"] * np.cos(th), -d["speed_um_s"] * np.sin(th)
         else:
             sys.exit("target csv needs columns t_s + (vx_um_s, vy_um_s) or (speed_um_s, angle_deg)")
-        return np.stack([np.interp(T, tt, vx), np.interp(T, tt, vy)], 1)
+        return np.stack([np.interp(T - T[0], tt, vx), np.interp(T - T[0], tt, vy)], 1)
     if a.target_vel:
         return np.tile(np.array(a.target_vel, float), (len(T), 1))
     if a.target_speed is not None:
@@ -154,6 +154,236 @@ def make_target(a, T):
 
 def wrap180(x):
     return (x + 180.0) % 360.0 - 180.0
+
+def pick_video():
+    """File dialog, used when --video is not given."""
+    import tkinter as tk
+    from tkinter import filedialog
+    r = tk.Tk(); r.withdraw(); r.attributes("-topmost", True)
+    p = filedialog.askopenfilename(title="Select video",
+                                   filetypes=[("Video", "*.avi *.mp4 *.mov *.mkv"), ("All files", "*.*")])
+    r.destroy()
+    if not p:
+        sys.exit("no video selected")
+    return p
+
+
+def load_goals(a):
+    """Goals (pixels, first-frame image coords). Order: --goals, then any *.json in the video's folder with 'goals_px'."""
+    if a.goals:
+        return np.array([[float(v) for v in s.split(",")] for s in a.goals], float), "command line"
+    for fn in sorted(glob.glob(os.path.join(os.path.dirname(os.path.abspath(a.video)), "*.json"))):
+        try:
+            with open(fn) as f:
+                d = json.load(f)
+        except Exception:
+            continue
+        if isinstance(d, dict) and "goals_px" in d:
+            return np.array(d["goals_px"], float).reshape(-1, 2), fn
+    return None, None
+
+
+def dist_to_polyline(P, path):
+    """P (N,2) px, path (M,2) px -> unsigned dist, signed dist (+ = right of travel direction on screen), nearest point."""
+    N = len(P)
+    best = np.full(N, np.inf); sgn = np.zeros(N); near = np.full((N, 2), np.nan)
+    for k in range(len(path) - 1):
+        A, B = path[k], path[k + 1]
+        AB = B - A; L2 = float(AB @ AB)
+        if L2 < 1e-9:
+            continue
+        t = np.clip(((P - A) @ AB) / L2, 0, 1)
+        Q = A + t[:, None] * AB
+        d = np.hypot(*(P - Q).T)
+        cross = AB[0] * (P[:, 1] - A[1]) - AB[1] * (P[:, 0] - A[0])
+        m = d < best
+        best[m], near[m], sgn[m] = d[m], Q[m], np.sign(cross[m])
+    best[~np.isfinite(P[:, 0])] = np.nan
+    return best, sgn * best, near
+
+
+def path_metrics(T, C, upp, PATH, dev_um, a):
+    """Deviation statistics in um. Window: after --skip-s, and (if --reach-um > 0) up to the first frame
+    within --reach-um of the last goal. Returns (dict, window_mask)."""
+    tt = T - T[0]
+    ok = np.isfinite(dev_um) & (tt >= a.skip_s)
+    end_i, t_reach = len(T) - 1, None
+    dg = np.hypot(*(C - PATH[-1]).T) * upp
+    if a.reach_um > 0:
+        hit = np.nonzero(np.isfinite(dg) & (dg <= a.reach_um))[0]
+        if hit.size:
+            end_i, t_reach = int(hit[0]), float(tt[hit[0]])
+    ok &= np.arange(len(T)) <= end_i
+    PM = {"path_n_goals": int(len(PATH) - 1), "path_length_planned_um": float(np.sum(np.hypot(*np.diff(PATH, axis=0).T)) * upp),
+          "path_n_frames": int(ok.sum()), "path_goal_reached_s": t_reach}
+    if ok.any():
+        d = dev_um[ok]
+        last = np.nonzero(ok)[0][-1]
+        PM.update(path_dev_mean_um=float(d.mean()), path_dev_std_um=float(d.std()),
+                  path_dev_rms_um=float(np.sqrt((d ** 2).mean())), path_dev_median_um=float(np.median(d)),
+                  path_dev_p95_um=float(np.percentile(d, 95)), path_dev_max_um=float(d.max()),
+                  path_final_dist_to_goal_um=float(dg[last]))
+    return PM, ok
+
+# ====================================================================== control metrics (for the paper)
+def _f(x):
+    x = float(x)
+    return x if np.isfinite(x) else None
+
+
+def circ_stats(err_deg):
+    """Circular mean error and circular std (deg) of angle errors."""
+    r = np.radians(err_deg)
+    S, Cc = np.mean(np.sin(r)), np.mean(np.cos(r))
+    R = float(np.hypot(S, Cc))
+    return float(np.degrees(np.arctan2(S, Cc))), float(np.degrees(np.sqrt(-2.0 * np.log(max(R, 1e-12)))))
+
+
+def compute_metrics(T, C, upp, V, speed, ang, G, g_speed, g_ang, e_spd, e_vec, e_ang, a, fps):
+    """All numbers are computed on the 'analysis window': frames with a valid velocity estimate,
+    after --skip-s seconds and --trim-end-s seconds, excluding half a smoothing window at both ends."""
+    tt = T - T[0]
+    h = a.smooth_s / 2.0
+    win = (np.isfinite(V[:, 0]) & (tt >= a.skip_s + h) & (tt <= tt[-1] - a.trim_end_s - h))
+    M = {"n_frames_total": int(len(T)), "n_frames_analysed": int(win.sum()),
+         "analysis_window_s": [float(tt[win][0]), float(tt[win][-1])] if win.any() else None,
+         "tracking_loss_pct": float(100.0 * np.mean(~np.isfinite(C[:, 0]))),
+         "smooth_window_s": a.smooth_s, "min_dir_speed_um_s": a.min_dir_speed, "fps": float(fps)}
+    if not win.any():
+        return M
+
+    M["measured_speed_mean_um_s"] = _f(np.mean(speed[win]))
+    M["measured_speed_std_um_s"] = _f(np.std(speed[win]))
+    if G is None:
+        return M
+
+    gm = G[win].mean(0)
+    gs = float(np.mean(g_speed[win]))
+    M["desired_speed_mean_um_s"] = gs
+
+    # ---- speed
+    e = e_spd[win]
+    M["speed_error_bias_um_s"] = _f(np.mean(e))
+    M["speed_error_std_um_s"] = _f(np.std(e))
+    M["speed_error_mae_um_s"] = _f(np.mean(np.abs(e)))
+    M["speed_error_rmse_um_s"] = _f(np.sqrt(np.mean(e ** 2)))
+    M["speed_error_p95_abs_um_s"] = _f(np.percentile(np.abs(e), 95))
+    if gs > 0:
+        M["speed_error_bias_pct"] = _f(100 * np.mean(e) / gs)
+        M["speed_error_rmse_pct"] = _f(100 * np.sqrt(np.mean(e ** 2)) / gs)
+        rel = np.abs(e) / np.maximum(g_speed[win], 1e-9)
+        M["speed_within_10pct_time_pct"] = _f(100 * np.mean(rel <= 0.10))
+        M["speed_within_20pct_time_pct"] = _f(100 * np.mean(rel <= 0.20))
+    # ---- velocity vector
+    ev = e_vec[win]
+    M["velocity_vector_error_mean_um_s"] = _f(np.mean(ev))
+    M["velocity_vector_error_rmse_um_s"] = _f(np.sqrt(np.mean(ev ** 2)))
+
+    # ---- direction (only frames where robot moves faster than --min-dir-speed and a goal direction exists)
+    ea = e_ang[win]
+    ea = ea[np.isfinite(ea)]
+    M["direction_n_frames"] = int(ea.size)
+    if ea.size:
+        cm, cs = circ_stats(ea)
+        M["direction_error_circ_mean_deg"] = cm          # systematic heading offset
+        M["direction_error_circ_std_deg"] = cs           # heading scatter
+        M["direction_error_mae_deg"] = _f(np.mean(np.abs(ea)))
+        M["direction_error_rmse_deg"] = _f(np.sqrt(np.mean(ea ** 2)))
+        M["direction_error_median_abs_deg"] = _f(np.median(np.abs(ea)))
+        M["direction_error_p95_abs_deg"] = _f(np.percentile(np.abs(ea), 95))
+        M["direction_within_10deg_time_pct"] = _f(100 * np.mean(np.abs(ea) <= 10))
+        M["direction_within_20deg_time_pct"] = _f(100 * np.mean(np.abs(ea) <= 20))
+
+    # ---- constant target: noise-free "net" numbers from ONE straight-line fit over the whole window
+    const = np.all(np.hypot(*(G[win] - gm).T) <= 0.01 * max(np.hypot(*gm), 1e-9) + 1e-9)
+    M["target_is_constant"] = bool(const)
+    if const:
+        ok = win & np.isfinite(C[:, 0])
+        if ok.sum() >= 3:
+            vx = np.polyfit(tt[ok], C[ok, 0], 1)[0] * upp
+            vy = np.polyfit(tt[ok], C[ok, 1], 1)[0] * upp
+            ns = float(np.hypot(vx, vy))
+            na = float(np.degrees(np.arctan2(-vy, vx)))
+            gang = float(np.degrees(np.arctan2(-gm[1], gm[0])))
+            M["net_speed_um_s"] = ns
+            M["net_speed_error_um_s"] = ns - gs
+            M["net_speed_error_pct"] = _f(100 * (ns - gs) / gs) if gs > 0 else None
+            M["net_heading_deg"] = na
+            M["desired_heading_deg"] = gang
+            M["net_heading_error_deg"] = float(wrap180(na - gang))
+        # settling time of speed: after this time measured speed stays within +-10 % of desired
+        fin = np.isfinite(speed)
+        if gs > 0 and fin.any():
+            inside = np.abs(speed - g_speed) <= 0.10 * g_speed
+            bad = np.nonzero(fin & ~inside)[0]
+            if bad.size == 0:
+                M["speed_settling_time_10pct_s"] = float(tt[np.nonzero(fin)[0][0]])
+            elif bad[-1] + 1 < len(tt):
+                M["speed_settling_time_10pct_s"] = float(tt[bad[-1] + 1])
+            else:
+                M["speed_settling_time_10pct_s"] = None   # never settled
+    return M
+
+
+def write_metrics(M, path_json, path_txt, label):
+    with open(path_json, "w") as f:
+        json.dump(M, f, indent=1)
+    g = lambda k, fmt="{:.1f}": (fmt.format(M[k]) if M.get(k) is not None else "--")
+    lines = []
+    lines.append(f"Control performance, {label}")
+    lines.append(f"analysis window {g('analysis_window_s', '{}')} s, {M['n_frames_analysed']} frames, "
+                 f"tracking loss {M['tracking_loss_pct']:.1f} %, velocity from {M['smooth_window_s']} s linear fit")
+    if "speed_error_rmse_um_s" in M:
+        lines += [
+            "",
+            "SPEED   desired {} um/s | measured {} +- {} um/s".format(
+                g("desired_speed_mean_um_s"), g("measured_speed_mean_um_s"), g("measured_speed_std_um_s")),
+            "  bias {} um/s ({} %) | std {} um/s | MAE {} | RMSE {} um/s ({} %) | 95th pct |err| {} um/s".format(
+                g("speed_error_bias_um_s"), g("speed_error_bias_pct"), g("speed_error_std_um_s"),
+                g("speed_error_mae_um_s"), g("speed_error_rmse_um_s"), g("speed_error_rmse_pct"),
+                g("speed_error_p95_abs_um_s")),
+            "  time within +-10 % of desired: {} %, within +-20 %: {} %".format(
+                g("speed_within_10pct_time_pct"), g("speed_within_20pct_time_pct")),
+            "DIRECTION  (frames with speed >= {} um/s: {})".format(M["min_dir_speed_um_s"], M.get("direction_n_frames")),
+            "  circular mean error {} deg | circular std {} deg | MAE {} deg | RMSE {} deg | 95th pct |err| {} deg".format(
+                g("direction_error_circ_mean_deg"), g("direction_error_circ_std_deg"), g("direction_error_mae_deg"),
+                g("direction_error_rmse_deg"), g("direction_error_p95_abs_deg")),
+            "  time within +-10 deg: {} %, within +-20 deg: {} %".format(
+                g("direction_within_10deg_time_pct"), g("direction_within_20deg_time_pct")),
+            "VELOCITY VECTOR error: mean {} um/s, RMSE {} um/s".format(
+                g("velocity_vector_error_mean_um_s"), g("velocity_vector_error_rmse_um_s")),
+        ]
+        if M.get("target_is_constant") and "net_speed_um_s" in M:
+            lines += [
+                "NET (one straight-line fit over the whole window, constant target):",
+                "  speed {} um/s (error {} um/s = {} %) | heading {} deg vs desired {} deg (error {} deg) | "
+                "10 % settling time {} s".format(
+                    g("net_speed_um_s"), g("net_speed_error_um_s"), g("net_speed_error_pct"), g("net_heading_deg"),
+                    g("desired_heading_deg"), g("net_heading_error_deg"), g("speed_settling_time_10pct_s", "{:.2f}")),
+            ]
+        # paper-ready snippets
+        lines += ["", "% ---- LaTeX table row (speed RMSE [um/s], speed bias [um/s], dir. MAE [deg], dir. circ. std [deg])",
+                  "{} & {} & {} & {} & {} \\\\".format(label, g("speed_error_rmse_um_s"), g("speed_error_bias_um_s"),
+                                                     g("direction_error_mae_deg"), g("direction_error_circ_std_deg")),
+                  "% ---- sentence",
+                  "The robot followed the commanded speed of {} um/s with a mean error of {} um/s ({} %) and an RMSE of "
+                  "{} um/s; the heading error was {} deg (mean absolute) with a standard deviation of {} deg.".format(
+                      g("desired_speed_mean_um_s", "{:.0f}"), g("speed_error_bias_um_s"), g("speed_error_bias_pct"),
+                      g("speed_error_rmse_um_s"), g("direction_error_mae_deg"), g("direction_error_circ_std_deg"))]
+    if "path_dev_mean_um" in M:
+        lines += ["", "PATH FOLLOWING (distance of robot centre from the planned polyline start -> goals)",
+                  "  mean {} um | std {} | RMS {} | median {} | 95th pct {} | max {} um  ({} frames)".format(
+                      g("path_dev_mean_um"), g("path_dev_std_um"), g("path_dev_rms_um"), g("path_dev_median_um"),
+                      g("path_dev_p95_um"), g("path_dev_max_um"), M["path_n_frames"]),
+                  "  final distance to last goal {} um | goal reached at {} s | planned length {} um".format(
+                      g("path_final_dist_to_goal_um"), g("path_goal_reached_s", "{:.2f}"), g("path_length_planned_um", "{:.0f}")),
+                  "% ---- sentence",
+                  "The robot deviated from the planned path by {} um on average (SD {} um, maximum {} um).".format(
+                      g("path_dev_mean_um"), g("path_dev_std_um"), g("path_dev_max_um"))]
+    txt = "\n".join(lines)
+    with open(path_txt, "w") as f:
+        f.write(txt + "\n")
+    print("\n" + txt + "\n")
 
 
 # ====================================================================== drawing helpers
@@ -221,31 +451,38 @@ def arrow(img, c, v_px, arrow_s, col, th=2):
     if p0 != p1:
         cv2.arrowedLine(img, p0, p1, col, th, cv2.LINE_AA, tipLength=0.25)
 
+
 def scale_bar(img, upp, um=200.0, fs=1.0):
     """White bar of length `um` micrometres at the bottom-left of the video frame."""
     h = img.shape[0]
-    L = int(round(um / upp))                      # bar length in pixels
+    L = int(round(um / upp))
     label = f"{um:.0f} um"
     (tw, th), _ = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, 0.55 * fs, 1)
     x1, y = 16, h - 18
     x2 = x1 + L
-    cv2.rectangle(img, (x1 - 8, y - th - 18), (max(x2, x1 + tw) + 8, y + 10), (0, 0, 0), -1)   # backing
+    cv2.rectangle(img, (x1 - 8, y - th - 18), (max(x2, x1 + tw) + 8, y + 10), (0, 0, 0), -1)
     cv2.line(img, (x1, y), (x2, y), (255, 255, 255), 3)
-    cv2.line(img, (x1, y - 5), (x1, y + 5), (255, 255, 255), 2)                                 # end ticks
+    cv2.line(img, (x1, y - 5), (x1, y + 5), (255, 255, 255), 2)
     cv2.line(img, (x2, y - 5), (x2, y + 5), (255, 255, 255), 2)
     cv2.putText(img, label, (x1, y - 10), cv2.FONT_HERSHEY_SIMPLEX, 0.55 * fs, (255, 255, 255), 1, cv2.LINE_AA)
 
+
 # ====================================================================== main
 def main():
-    ap = argparse.ArgumentParser(description="burn robot boundary + measured/desired velocity into a new video")
-    ap.add_argument("--video", required=True)
+    ap = argparse.ArgumentParser(description="burn robot boundary + measured/desired velocity into a new video "
+                                             "and compute control-error metrics")
+    ap.add_argument("--video", help="video file (omit to open a file dialog)")
+    ap.add_argument("--goals", nargs="+", metavar="X,Y", help="goal points in pixels, e.g. --goals 800,400 900,600 "
+                    "(default: read goals_px from the json in the video's folder)")
+    ap.add_argument("--reach-um", type=float, default=0.0,
+                    help="stop the path statistics when the robot is this close to the last goal (0 = use the whole video)")
     ap.add_argument("--out", help="output video (default: <video>_annotated.mp4)")
     ap.add_argument("--csv", help="analysis csv (default: <out>.csv)")
     ap.add_argument("--mag", default=None, help="key from magnification.json, e.g. 2")
     ap.add_argument("--init", nargs=4, type=float, metavar=("X", "Y", "W", "H"),
                     help="robot box on the FIRST frame (omit to pick with the mouse)")
-    ap.add_argument("--mask", help="PNG mask (white = excluded), same as run_tracker")
-    ap.add_argument("--no-auto-exclude", action="store_true")
+    ap.add_argument("--mask", help="PNG mask (white = excluded)")
+    ap.add_argument("--params", help="simple_params.json from the tuner (default: simple_params.json next to the tracker)")
     ap.add_argument("--max-speed", type=float, help="um/s, tracker search window")
     ap.add_argument("--max-frames", type=int, default=0)
     # desired velocity (any ONE of these)
@@ -254,30 +491,47 @@ def main():
                     help="desired direction, deg: 0=right, 90=up, 180=left, -90=down")
     ap.add_argument("--target-vel", nargs=2, type=float, metavar=("VX", "VY"),
                     help="desired velocity vector, um/s, image axes (+x right, +y DOWN)")
-    ap.add_argument("--target-csv", help="time-varying desired velocity: t_s,vx_um_s,vy_um_s or t_s,speed_um_s,angle_deg")
+    ap.add_argument("--target-csv", help="time-varying desired velocity: t_s,vx_um_s,vy_um_s or t_s,speed_um_s,angle_deg "
+                                         "(t_s measured from the first frame)")
+    # metrics window
+    ap.add_argument("--skip-s", type=float, default=0.0, help="ignore the first X s in the metrics (transient)")
+    ap.add_argument("--trim-end-s", type=float, default=0.0, help="ignore the last X s in the metrics")
+    ap.add_argument("--label", default=None, help="name of this experiment in the metrics table (default: video name)")
     # look
     ap.add_argument("--smooth-s", type=float, default=0.25, help="window (s) for the measured-velocity fit")
     ap.add_argument("--arrow-s", type=float, default=0.0, help="arrow length = velocity * this many seconds (0 = auto)")
-    ap.add_argument("--min-dir-speed", type=float, default=5.0, help="um/s below which direction is not shown")
+    ap.add_argument("--min-dir-speed", type=float, default=5.0, help="um/s below which direction is not shown/evaluated")
     ap.add_argument("--panel-h", type=int, default=210, help="height of the plot panel under the video, px (0 = none)")
     ap.add_argument("--fourcc", default="mp4v", help="mp4v for .mp4, MJPG for .avi")
     a = ap.parse_args()
 
+    if not a.video:
+        a.video = pick_video()
+    folder = os.path.dirname(os.path.abspath(a.video))
+    if not a.init and os.path.exists(a.video + ".init.json"):           # written by navigate.start_run
+        with open(a.video + ".init.json") as f:
+            a.init = json.load(f)["rect"]
+    if not a.params and os.path.exists(os.path.join(folder, "simple_params.json")):
+        a.params = os.path.join(folder, "simple_params.json")           # the tracker parameters used in that run
+    if not a.mask and os.path.exists(os.path.join(folder, "mask.png")):
+        a.mask = os.path.join(folder, "mask.png")
+
     cfg = Cfg()
     if a.max_speed:
         cfg.max_speed_um_s = a.max_speed
-    if a.no_auto_exclude:
-        cfg.auto_exclude = False
+    params = Params.load(a.params) if a.params else None      # None -> SimpleTracker loads its default
     scale = Scale(key=a.mag)
     upp = scale.um_per_px
     if not scale.verified:
         print(f"[warn] magnification {scale.key}x um/px={upp} is not marked verified in magnification.json")
     out_path = a.out or os.path.splitext(a.video)[0] + "_annotated.mp4"
-    csv_path = a.csv or os.path.splitext(out_path)[0] + ".csv"
+    base_path = os.path.splitext(out_path)[0]
+    csv_path = a.csv or base_path + ".csv"
+    label = a.label or os.path.splitext(os.path.basename(a.video))[0]
 
     # ---------------- pass 1: track everything
     print(f"[pass 1] tracking {a.video}  ({scale.key}x = {upp:.4f} um/px)")
-    fps, (W, H), T, C, K, CON = track_video(a, cfg, scale)
+    fps, (W, H), T, C, K, CON = track_video(a, cfg, scale, params)
     N = len(T)
     n_lost = sum(k == "lost" for k in K)
     print(f"[pass 1] {N} frames, robot lost in {n_lost}")
@@ -291,10 +545,30 @@ def main():
         g_speed = np.hypot(G[:, 0], G[:, 1])
         g_ang = screen_angle(G, g_speed, 1e-6)
         E = V - G
-        e_speed = np.hypot(E[:, 0], E[:, 1])
+        e_vec = np.hypot(E[:, 0], E[:, 1])
+        e_spd = speed - g_speed                                        # signed
         e_ang = wrap180(ang - g_ang)
     else:
-        g_speed = g_ang = e_speed = e_ang = None
+        g_speed = g_ang = e_vec = e_spd = e_ang = None
+
+    M = compute_metrics(T, C, upp, V, speed, ang, G, g_speed, g_ang, e_spd, e_vec, e_ang, a, fps)
+    goals, gsrc = load_goals(a)
+    PATH = None
+    dev_um = dev_s_um = np.full(N, np.nan)
+    near = np.full((N, 2), np.nan)
+    win_ok = np.zeros(N, bool)
+    if goals is not None:
+        print(f"[goals] {len(goals)} goals from {gsrc}")
+        PATH = np.vstack([C[np.isfinite(C[:, 0])][0], goals])         # start = first tracked position, like the controller
+        dev, dev_s, near = dist_to_polyline(C, PATH)
+        dev_um, dev_s_um = dev * upp, dev_s * upp
+        PM, win_ok = path_metrics(T, C, upp, PATH, dev_um, a)
+        M.update(PM)
+        cnt = np.cumsum(win_ok)
+        mean_sofar = np.cumsum(np.where(win_ok, dev_um, 0.0)) / np.maximum(cnt, 1)
+    else:
+        print("[goals] none found: no path analysis (give --goals X,Y ...)")
+    write_metrics(M, base_path + "_metrics.json", base_path + "_metrics.txt", label)
 
     ref = np.nanmax(g_speed) if G is not None else (np.nanpercentile(speed, 95) if np.isfinite(speed).any() else 0)
     arrow_s = a.arrow_s or (0.15 * min(W, H) / (ref / upp) if ref and ref > 0 else 1.0)
@@ -304,28 +578,19 @@ def main():
         w = csv.writer(f)
         w.writerow(["frame", "t_s", "kind", "x_px", "y_px", "x_um", "y_um", "vx_um_s", "vy_um_s", "speed_um_s",
                     "angle_deg", "goal_vx_um_s", "goal_vy_um_s", "goal_speed_um_s", "goal_angle_deg",
-                    "vel_err_um_s", "angle_err_deg"])
+                    "speed_err_um_s", "vel_vec_err_um_s", "angle_err_deg","path_dev_um", "path_dev_signed_um"])
         nan = float("nan")
         for i in range(N):
             w.writerow([i, f"{T[i]:.4f}", K[i], C[i, 0], C[i, 1], C[i, 0] * upp, C[i, 1] * upp, V[i, 0], V[i, 1],
                         speed[i], ang[i],
-                        *(([G[i, 0], G[i, 1], g_speed[i], g_ang[i], e_speed[i], e_ang[i]]) if G is not None
-                          else [nan] * 6)])
+                        *(([G[i, 0], G[i, 1], g_speed[i], g_ang[i], e_spd[i], e_vec[i], e_ang[i]]) if G is not None
+                          else [nan] * 7), dev_um[i], dev_s_um[i]])
     print(f"[csv] {csv_path}")
-    if G is not None:
-        m = np.isfinite(e_speed)
-        if m.any():
-            print(f"[stats] measured speed mean {np.nanmean(speed):.1f} um/s | desired mean {np.nanmean(g_speed):.1f} um/s"
-                  f" | velocity-vector error: mean {e_speed[m].mean():.1f}, rms {np.sqrt((e_speed[m] ** 2).mean()):.1f} um/s")
-        ma = np.isfinite(e_ang)
-        if ma.any():
-            print(f"[stats] direction error: mean |err| {np.abs(e_ang[ma]).mean():.1f} deg, median {np.median(e_ang[ma]):+.1f} deg")
 
     # ---------------- panel (static curves drawn once)
     PH = max(0, a.panel_h)
     fs = float(np.clip(W / 960.0, 0.7, 1.6))
-    panel_base = None
-    
+    panel_base = p_speed = None
     if PH:
         panel_base = np.full((PH, W, 3), 25, np.uint8)
         Tend = T[-1] - T[0]
@@ -335,11 +600,9 @@ def main():
             ymax = max(ymax, np.nanmax(g_speed))
         ymax = max(ymax * 1.15, 1.0)
         L, TOP, BOT = 52, 24, 22
-        pw = W - L - 12                      # full width
-        ph = PH - TOP - BOT
-        p_speed = Plot((L, TOP, pw, ph), Tend, 0, ymax, "speed (um/s)   cyan = measured, orange = desired", fs)
-        s_ser = [(t0, speed, MEAS)] + ([(t0, g_speed, GOAL)] if G is not None else [])
-        p_speed.base(panel_base, s_ser)
+        p_speed = Plot((L, TOP, W - L - 12, PH - TOP - BOT), Tend, 0, ymax,
+                       "speed (um/s)  cyan=measured orange=desired", fs)
+        p_speed.base(panel_base, [(t0, speed, MEAS)] + ([(t0, g_speed, GOAL)] if G is not None else []))
 
     # ---------------- pass 2: render
     src = VideoSource(a.video)
@@ -352,6 +615,13 @@ def main():
         if item is None:
             break
         view = item[0].copy()
+        if PATH is not None:
+            cv2.polylines(view, [np.round(PATH).astype(np.int32).reshape(-1, 1, 2)], False, (0, 255, 255), 2, cv2.LINE_AA)  # planned
+            for gp in PATH[1:]:
+                cv2.circle(view, (int(round(gp[0])), int(round(gp[1]))), 8, (0, 255, 255), 2, cv2.LINE_AA)
+            tr = C[:i + 1]; tr = tr[np.isfinite(tr[:, 0])]
+            if len(tr) > 1:                                                                                                  # actual trail
+                cv2.polylines(view, [np.round(tr).astype(np.int32).reshape(-1, 1, 2)], False, (255, 0, 255), 2, cv2.LINE_AA)
         if CON[i] is not None:
             cv2.polylines(view, [CON[i].astype(np.int32)], True, GREEN, 2, cv2.LINE_AA)
         c = C[i]
@@ -362,6 +632,9 @@ def main():
                 arrow(view, c, G[i] / upp, arrow_s, GOAL, 2)
             if np.isfinite(V[i, 0]):
                 arrow(view, c, V[i] / upp, arrow_s, MEAS, 2)
+        if PATH is not None and found and np.isfinite(near[i, 0]):
+            cv2.line(view, (int(round(c[0])), int(round(c[1]))), (int(round(near[i, 0])), int(round(near[i, 1]))),
+                     (0, 0, 255), 2, cv2.LINE_AA)
 
         y = int(22 * fs)
         dy = int(22 * fs)
@@ -377,9 +650,12 @@ def main():
                 y += dy
                 put(view, f"desired : {g_speed[i]:.0f} um/s @ {g_ang[i]:+.0f} deg", (8, y), GOAL, 0.55 * fs)
                 y += dy
-                if np.isfinite(e_speed[i]):
+                if np.isfinite(e_spd[i]):
                     ea = f"{e_ang[i]:+.0f} deg" if np.isfinite(e_ang[i]) else "--"
-                    put(view, f"error   : {e_speed[i]:.0f} um/s (vector), {ea}", (8, y), (255, 255, 255), 0.55 * fs)
+                    put(view, f"error   : speed {e_spd[i]:+.0f} um/s, dir {ea}", (8, y), (255, 255, 255), 0.55 * fs)
+        if PATH is not None and found and np.isfinite(dev_um[i]):
+            y += dy
+            put(view, f"path dev: {dev_s_um[i]:+.0f} um   mean so far: {mean_sofar[i]:.0f} um", (8, y), (255, 0, 255), 0.55 * fs)
         scale_bar(view, upp, 200.0, fs)
         if PH:
             panel = panel_base.copy()
