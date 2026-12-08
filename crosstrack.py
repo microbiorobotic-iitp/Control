@@ -38,8 +38,8 @@ class CrossTrackCompensator:
         freeze_i=True: hold the learned bias (no integration) while the robot is swinging sideways."""
         ct_um = ct_px * self.upp
         mag = max(abs(ct_um) - self.dead, 0.0)
-        e = np.sign(ct_um) * min(mag / self.L, 1.0)      # signed, normalised, with deadband
-        e_img = -e * np.asarray(normal_img, float)       # points from the robot TOWARDS the line (image frame)
+        e = - np.sign(ct_um) * mag / self.L
+        e_img = e * np.asarray(normal_img, float)       # points from the robot TOWARDS the line (image frame)
         e_vec = np.array([e_img[0], -e_img[1]])          # image y down -> coil y up
 
         if not freeze_i:                                  # integrate only while the robot is quiet

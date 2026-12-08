@@ -30,8 +30,8 @@ import profiles
 from action import ActionController, PositionHolder, ConstantHolder, VectorSmoother
 from display import draw_scene, select_goals
 from hardware import Arduino, Camera, currents
-from path import advance_segment, carrot_point, segment_geometry
-from control import VelocityPID, steering_direction, axis_limit
+from path import advance_segment, segment_geometry
+from control import VelocityPID,  axis_limit
 from recording import DUTY_COLUMNS, Experiment, Recorder, duties_from_vector, duty_columns
 from storage import save_log
 from tracker_config import Cfg, Scale
@@ -372,7 +372,7 @@ def run_approach(cam, ard, exp, profile, scale, raw_goals, win, resume=False):
                                  trk.last_contour) if C.VISUALIZE else None
                 key = LIVE.show(win, img, ms=trk_ms, frame=frame)
             else:
-                bot_pos = C.ALPHA_POS * res['center'] + (1 - C.ALPHA_POS) * bot_pos   # set ALPHA_POS = 1.0 in config.py
+                bot_pos = C.ALPHA_POS * res['center'] + (1 - C.ALPHA_POS) * bot_pos   
                 bot_r = res['R']
                 now = time.perf_counter()
                 # dt = real sampling interval from the camera timestamps (not loop-time jitter)
@@ -429,7 +429,9 @@ def run_approach(cam, ard, exp, profile, scale, raw_goals, win, resume=False):
                 # smooth the total duty VECTOR (continuous even when the magnitude is small)
                 n_img = np.array([-u_true[1], u_true[0]])
                 damp = dmp.step(ct_true, n_img, dt)                      # updates dmp.v first
-                freeze = abs(dmp.v) > profile['approach'].get('ct_int_vmax_um_s', 80.0)
+
+                drifting_away = (dmp.v * ct_true) > 0
+                freeze = abs(dmp.v) > profile['approach'].get('ct_int_vmax_um_s', 80.0) and not drifting_away
                 lat_vec = ct.step(ct_true * (1.0 - w), n_img, dt, freeze_i=freeze)
 
                 last_main = v_base + direction * magnitude                    # baseline + new push
@@ -751,7 +753,7 @@ def main():
     scale.check_resolution(*C.FRAME_SIZE)
 
     print('Connecting to Arduino...')
-    arpyd = Arduino(C.ARDUINO_PORT, C.PINS)
+    ard = Arduino(C.ARDUINO_PORT, C.PINS)
     print('Initializing Camera...')
     cam = Camera()
     cam.warmup()
@@ -892,8 +894,6 @@ def main():
                 start_vec = holder.vec if isinstance(holder, ConstantHolder) else None
                 holder = manual_panel(cam, ard, exp, start_vec)
                 if holder is not None:
-                    if not ok:
-                        break
                     note = 'holding manual duty - [P] continue automatic'
                 else:
                     note = 'manual stopped'

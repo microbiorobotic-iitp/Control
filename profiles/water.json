@@ -8,7 +8,7 @@
 "pwm_slew_per_s": 0.01, "pwm_slew_down_per_s": 0.0005,
   "reconfigure_hold_scale": 0.8,
   "Kp_ct": 0.005, "Ki_ct": 0.002, "ct_range_um": 30, "ct_deadband_um": 2,
-"max_ct_pwm": 0.2, "ct_slew_per_s": 0.01,
+"max_ct_pwm": 1.0, "ct_slew_per_s": 0.01,
 "vec_slew_per_s": 0.1,
 "Kd_lat_damp": 0.0000, "max_damp_pwm": 0.01,
 "damp_v_dead_um_s": 60, "damp_env_on_um_s": 100, "damp_env_tau_s": 0.05,
