@@ -68,6 +68,7 @@ import threading
 from types import SimpleNamespace
 import run_metrics
 import shutil
+import profile_compare
 # ============================================================================ layout (design pixels)
 W, H = 1440, 990
 CAM_X, CAM_Y, CAM_W, CAM_H = 10, 40, 640, 480
@@ -308,7 +309,7 @@ class Tuner:
         self.orig = {s.key: self.a[s.key] for s in ALL_SPECS}
         self.tab, self.drag, self.mouse = 0, None, (0, 0)
         self.mute = dict(ct=False, dmp=False, sm=False, blend=False)
-        self.running, self.paused, self.note = False, False, 'ready - [P] run, [M] manual, [Q] quit'
+        self.running, self.paused, self.note = False, False, 'ready - [P] run, [M] manual, [ESC] quit'
         self.hist = {k: deque(maxlen=NH) for k in KEYS}
         self.snap = {k: [] for k in KEYS}
         self.T, self.flags, self.vecs = {}, {}, {}
@@ -323,7 +324,9 @@ class Tuner:
         self.marker_age = None                                # samples since run start (scopes draw a 'run start' line)
         self.idle_prev, self.pos_prev, self.v_pos_f = None, None, float('nan')
         self.last_idle_sent, self.start_jump, self.n_calls = None, None, 0
-        self.touched, self.t_changed, self.backed_up = set(), 0.0, False
+        self.touched, self.t_changed, self.backed_up = set(), 0.0, set()
+        self.baselines = {fluid: dict(self.orig)}   # each profile's values when first loaded this session
+        self.other, self.cmp_lines = None, None
         self.apply_all()
 
     def fill_defaults(self):
@@ -374,9 +377,9 @@ class Tuner:
         try:
             with open(src, encoding='utf-8') as f:
                 raw = json.load(f)
-            if not self.backed_up:                      # one backup per session
+            if self.fluid not in self.backed_up:
                 shutil.copy2(src, src + '.bak')
-                self.backed_up = True
+                self.backed_up.add(self.fluid)
             raw.setdefault('approach', {}).update({k: self.a[k] for k in self.touched})
             with open(src + '.tmp', 'w', encoding='utf-8') as f:
                 json.dump(raw, f, indent=2)
@@ -520,8 +523,10 @@ class Tuner:
         try:
             with open(os.path.join(run_dir, 'tuner_meta.json'), 'w') as f:
                 json.dump(dict(goals_px=np.asarray(self.goals).tolist(), path_pts=self.path_pts.tolist(),
-                               um_per_px=self.upp, bot_r_px=float(self.bot_r), start_px=self.bot_pos.tolist(),
-                               resume=bool(resume), v_base0=v_base0.tolist(), params_start=self.a), f, indent=2, default=str)
+               um_per_px=self.upp, bot_r_px=float(self.bot_r), start_px=self.bot_pos.tolist(),
+               resume=bool(resume), v_base0=v_base0.tolist(), params_start=self.a,
+               profile_name=self.fluid),
+          f, indent=2, default=str)
         except Exception:
             traceback.print_exc()
         cv2.imwrite(os.path.join(run_dir, 'start_frame.png'), frame)
@@ -585,18 +590,6 @@ class Tuner:
             threading.Thread(target=run_metrics.export, args=(self.run_dir,)).start()
         self.rec = None
         self.note = f'run finished: {status} - [P] to run again, tweak sliders first if you like'
-
-    def draw_metrics(self, cv):
-        x, y = 716, 528
-        cv2.rectangle(cv, (x, y), (W - 10, y + 324), PANEL, -1)
-        if self.result is None:
-            put(cv, "metrics not available", x + 8, y + 20, 0.45, RED)
-            return
-        put(cv, "PERFORMANCE (whole run)   error in um, speed in um/s", x + 8, y + 20, 0.45, GREY)
-        put(cv, run_metrics.headline(self.result), x + 8, y + 44, 0.45, YELLOW)
-        for r, row in enumerate(run_metrics.table(self.result)):
-            for c, text in enumerate(row):
-                put(cv, text, x + 8 + c * 78, y + 76 + r * 22, 0.38, GREY if r == 0 else WHITE)
 
     # ------------------------------------------------------------------ one control frame (mirrors navigate.run_approach)
     def control(self, frame, t, res, trk_ms):
@@ -1082,6 +1075,9 @@ class Tuner:
         self.draw_scopes(cv)
         self.draw_table(cv)
         self.draw_help(cv)
+        if self.cmp_lines is not None and not self.running:
+            profile_compare.draw(cv, self.cmp_lines)
+        put(cv, f"profile: {self.fluid}   [ ] switch   C compare", 12, 536 - 18, 0.4, YELLOW)
         if self.paused:
             put(cv, "PLOTS PAUSED [P]", 460, 26, 0.5, RED, 1)
         return cv
@@ -1155,11 +1151,40 @@ class Tuner:
                 self.profile[k] = v
         self.profile['approach'] = self.a
         self.fill_defaults()
-        self.orig = {s.key: self.a[s.key] for s in ALL_SPECS}
+        now = {s.key: self.a[s.key] for s in ALL_SPECS}
+        self.orig = dict(self.baselines.setdefault(self.fluid, now))
         self.tcfg.max_speed_um_s = new['tracker_max_speed_um_s']
         self.apply_all()
         self.exp.update_meta(profile=self.profile)
         self.note = 'profile reloaded from JSON'
+
+    def switch_profile(self, step):
+        names = sorted(profiles.list_profiles())
+        if self.fluid not in names or len(names) < 2:
+            self.note = 'no other profile to switch to'
+            return
+        new = names[(names.index(self.fluid) + step) % len(names)]
+        self.autosave()                              # save the old one first
+        if self.touched:                             # save failed: stay here
+            return
+        try:
+            profiles.load_profile(new)               # check it loads before switching
+        except Exception as e:
+            self.note = f'cannot load {new}: {e}'
+            return
+        self.other, self.fluid = self.fluid, new
+        self.reload_profile()
+        self.note = f'profile: {new}  (previous: {self.other})'
+        if self.cmp_lines is not None:
+            self.build_compare()
+
+    def build_compare(self):
+        other_vals = None
+        if self.other:
+            other_vals = profiles.load_profile(self.other)['approach']
+        self.cmp_lines = profile_compare.build(
+            getattr(C, 'EXPERIMENT_DIR', 'experiments'), self.fluid, self.a,
+            self.orig, self.other, other_vals)
 
     def open_replay(self):
         d = getattr(N, 'LAST_RUN', {}).get('dir')
@@ -1253,19 +1278,27 @@ class Tuner:
                 self.nudge(i, 1 if ch in '+=' else -1)
             return
         # ---- navigate keys
+        if k == 27:                                   # ESC = quit the whole program (stops a run first)
+            self.stop_if_running('stopped by user')
+            self.prepare('q')                         # motors off, drop any held duty
+            self.quit = True
+            return
         if self.running:
-            if ch == 'q' or k == 27:
+            if ch == 'q':                             # Q = end the run only, back to idle
                 self.finish_run('stopped by user')
             elif ch in ('r', 'm'):
                 st = 'reconfigure' if ch == 'r' else 'manual'
                 self.finish_run(st)
                 self.after_run(st)
             return
-        if k == 27:
+        if ch in ('[', ']'):
+            self.switch_profile(-1 if ch == '[' else 1)
             return
-        if ch == 'q':
-            self.prepare('q')
-            self.quit = True
+        if ch == 'c':
+            if self.cmp_lines is None:
+                self.build_compare()
+            else:
+                self.cmp_lines = None
             return
         if ch not in ('p', 'm', 'g', 'r', 'f', 'a', 't', 'v'):
             return
@@ -1573,6 +1606,18 @@ class Replay:
             cur = a[i]
             put(cv, f"{lab} {cur:.3g}" if np.isfinite(cur) else f"{lab} --", x + 6 + j * 84, y + 30, 0.34, col)
         cv2.line(cv, (int(xs[i]), py), (int(xs[i]), py + ph), WHITE, 1)                # the cursor
+
+    def draw_metrics(self, cv):
+            x, y = 716, 528
+            cv2.rectangle(cv, (x, y), (W - 10, y + 324), PANEL, -1)
+            if self.result is None:
+                put(cv, "metrics not available", x + 8, y + 20, 0.45, RED)
+                return
+            put(cv, "PERFORMANCE (whole run)   error in um, speed in um/s", x + 8, y + 20, 0.45, GREY)
+            put(cv, run_metrics.headline(self.result), x + 8, y + 44, 0.45, YELLOW)
+            for r, row in enumerate(run_metrics.table(self.result)):
+                for c, text in enumerate(row):
+                    put(cv, text, x + 8 + c * 78, y + 76 + r * 22, 0.38, GREY if r == 0 else WHITE)
 
     def draw_timeline(self, cv, i):
         span = max(self.tt[-1] - self.tt[0], 1e-9)

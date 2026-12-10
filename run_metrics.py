@@ -44,8 +44,17 @@ def compute(run_dir):
         return np.array([float(r[k]) if r[k] else np.nan for r in rows])
 
     meta = _json(run_dir, 'tuner_meta.json')
-    params = _json(run_dir, 'approach_params_end.json') or meta['params_start']
-    path, upp = np.array(meta['path_pts'], float), float(meta['um_per_px'])
+    info = _json(run_dir, 'run_info.json')
+    params = _json(run_dir, 'approach_params_end.json') or meta.get('params_start') or info.get('settings', {})
+    upp = float(meta.get('um_per_px') or info['um_per_px'])
+    if meta.get('path_pts'):
+        path = np.array(meta['path_pts'], float)
+    else:                                    # rebuild the planned path from the terms file
+        first = {}
+        for r in rows:
+            first.setdefault(int(float(r['seg'])), r)
+        path = np.array([[float(rows[0]['sx']), float(rows[0]['sy'])]] +
+                        [[float(first[s]['ex']), float(first[s]['ey'])] for s in sorted(first)])
     t, seg = col('t'), col('seg').astype(int)
     pos = np.c_[col('bot_x'), col('bot_y')]
     v, vt = col('speed_pos'), col('speed_tgt')
@@ -86,7 +95,7 @@ def compute(run_dir):
     result = dict(
         run=os.path.basename(os.path.normpath(run_dir)), status=status,
         desired=dict(cruise_um_s=params['cruise_um_s'], min_speed_um_s=params['min_speed_um_s'],
-                     path_error_um=0.0, roa_um=params['roa_um'], goals_px=meta['goals_px'],
+                     path_error_um=0.0, roa_um=params['roa_um'], goals_px=path[1:].tolist(),
                      planned_length_um=planned),
         achieved=dict(travelled_length_um=travelled,
                       final_distance_to_goal_um=float(np.linalg.norm(pos[-1] - path[-1]) * upp),
