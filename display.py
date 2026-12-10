@@ -1,6 +1,6 @@
 import cv2
 import numpy as np
-
+from live_tune import LIVE
 import config as C
 
 RED, BLUE, GREEN = (0, 0, 255), (255, 0, 0), (0, 255, 0)
@@ -97,8 +97,8 @@ def select_goals(win, frame, bot_pos, bot_r, contour=None):
         img = draw_scene(frame, bot_pos, bot_r, goals, contour=contour)
         cv2.putText(img, 'Click targets sequentially. Press ENTER when done.', (10, 20),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.55, BLACK, 1)
-        cv2.imshow(win, img)
-        if cv2.waitKey(30) & 0xFF in (13, 10):
+        k = LIVE.show(win, img, delay=30)
+        if k in (13, 10):
             break
     cv2.setMouseCallback(win, lambda *a: None)
     return np.array(goals).reshape(-1, 2)

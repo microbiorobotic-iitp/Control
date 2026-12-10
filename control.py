@@ -22,6 +22,7 @@ class VelocityPID:
 
         self.filtered_speed += C.VEL_FILTER_ALPHA_INIT * (forward_speed - self.filtered_speed)
         error_v = target_speed - self.filtered_speed
+<<<<<<< HEAD
 
         # normalised error with a deadzone
         e_n = float(np.clip(error_v / C.CRUISE_SPEED, -1.0, 1.0))
@@ -31,6 +32,10 @@ class VelocityPID:
         P = float(np.clip(p['Kp_u'] * e_n, -p['P_max'], p['P_max']))
 
         # I term: slew-limited (separate up / down) and clamped = anti-windup
+=======
+        e_n = float(np.clip(error_v / C.CRUISE_SPEED, -1.0, 1.0))          # was unbounded
+        P = float(np.clip(p['Kp_u'] * e_n, -p.get('P_max', 0.001), p.get('P_max', 0.001)))
+>>>>>>> temp-work
         pre = self.u + p['Ki_u'] * e_n * dt
         pre = float(np.clip(pre, self.u - p['ramp_down_per_s'] * dt, self.u + p['ramp_up_per_s'] * dt))
         self.u = float(np.clip(pre, C.MIN_PWM, u_max))
@@ -60,6 +65,7 @@ class DirectionSmoother:
 def axis_limit(direction, cap=1.0):
     m = max(abs(direction[0]), abs(direction[1]))
     return cap / m if m > 1e-6 else cap
+<<<<<<< HEAD
 
 
 def steering_direction(vector_to_target, last_good_dir):
@@ -68,3 +74,5 @@ def steering_direction(vector_to_target, last_good_dir):
         direction = vector_to_target / steer_dist
         return direction, direction
     return last_good_dir, last_good_dir
+=======
+>>>>>>> temp-work

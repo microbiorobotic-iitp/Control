@@ -5,12 +5,28 @@
   "approach": {
     "G_um_s_per_pwm": 3000, "phi_pwm": 0.00,
     "cruise_um_s": 40, "min_speed_um_s": 10, "lookahead_um": 100, "decel_radius_um": 50, "roa_um": 50, "freeze_radius_um": 100,
-    "Kp": 0.001, "Ki":0.0, "Kd": 0.0, "max_integral_um": 200, "m_max_um_s": 80
+    "Kp": 0.001, "Ki": 0.0, "Kd": 0.0, "max_integral_um": 200, "m_max_um_s": 80,
+
+    "speed_ramp_s": 5, "Kp_u": 0.07, "Ki_u": 0.05, "P_max": 0.001,
+    "pwm_slew_per_s": 0.1, "pwm_slew_down_per_s": 0.1,
+    "reconfigure_hold_scale": 0.8,
+    "Kp_ct": 0.01, "Ki_ct": 0.0, "ct_range_um": 30, "ct_deadband_um": 2,
+    "max_ct_pwm": 0.3, "ct_slew_per_s": 0.005
   },
   "action": {
     "G_um_s_per_pwm": 4194, "phi_pwm": 0.0,
     "speed_um_s": 150, "distance_um": 5000, "ramp_up_s": 0.1, "ramp_down_s": 0.1,
     "retract": true, "retract_speed_um_s": 150,
-    "Kp_pos": 3.5, "Ki_pos": 4.0, "max_lag_um": 40, "max_pwm": 0.6
+    "Kp_pos": 3.5, "Ki_pos": 4.0, "max_lag_um": 40, "max_pwm": 0.6,
+
+    "Kp_u": 0.002, "Ki_u": 0.02,
+    "pos_filter_tau_s": 0.15,
+    "pwm_tau_s": 0.2,
+    "pwm_slew_per_s": 0.1,
+    "pwm_slew_down_per_s": 0.1,
+    "k_hold_pwm_per_um": 0.0,
+    "abort_lost_s": 1.5,
+    "hold_Kp_u": 0.01, "hold_Ki_u": 0.02, "hold_range_um": 30, "hold_max_pwm": 0.6,
+    "max_lat_um": 30, "Kp_lat": 0.004, "Ki_lat": 0.03, "Kd_lat": 0.0, "max_lat_pwm": 0.4, "lat_slew_per_s": 0.1
   }
 }

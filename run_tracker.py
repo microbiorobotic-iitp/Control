@@ -28,7 +28,7 @@ import numpy as np
 import ui
 from benchmark import Timer
 from camera import CameraSource, VideoSource
-from config import Cfg, Scale
+from tracker_config import Cfg, Scale
 from fast_tracker import FastTracker
 
 _ns = time.perf_counter_ns
@@ -148,6 +148,7 @@ def main():
     ap.add_argument("--max-speed", type=float, help="um/s")
     ap.add_argument("--refine-bg", action="store_true", help="start background refinement right after --init")
     ap.add_argument("--no-auto-exclude", action="store_true", help="do not auto-mask other dark blobs")
+    ap.add_argument("--disc", action="store_true", help="robot is a round disc (use for the ball touching a cell)")
     ap.add_argument("--width", type=int)
     ap.add_argument("--height", type=int)
     a = ap.parse_args()
@@ -157,6 +158,7 @@ def main():
         cfg.max_speed_um_s = a.max_speed
     if a.no_auto_exclude:
         cfg.auto_exclude = False
+    cfg.assume_disc = a.disc
     scale = Scale(key=a.mag)
     tm = Timer()
     src = VideoSource(a.video, a.loop) if a.video else CameraSource(a.camera, a.width, a.height)
@@ -171,6 +173,17 @@ def main():
     pv = a.preview_scale or min(1.0, 1280.0 / src.size[0])
     if gui:
         cv2.namedWindow(WIN, cv2.WINDOW_AUTOSIZE)
+
+
+    def on_mouse(ev, x, y, fl, _):
+        if ev == cv2.EVENT_LBUTTONDOWN and tr.valid:
+            X, Y = int(x / pv), int(y / pv)
+            gb = cv2.GaussianBlur(gray, (3, 3), 0)
+            print(f"({X},{Y}) blurred={gb[Y, X]}  T={tr.T[Y, X]}  bg={tr.bg_smooth[Y, X]:.0f}")
+    if gui:
+        cv2.setMouseCallback(WIN, on_mouse)
+
+
     mask = None
     if a.mask and os.path.exists(a.mask):
         mask = cv2.imread(a.mask, cv2.IMREAD_GRAYSCALE)
@@ -335,6 +348,9 @@ def main():
             tr.excl_auto = None                  # the edited mask now replaces the automatic one
             tr.set_user_mask(m_full)
             dirty = True
+            if tr.valid:                         # bg / thresholds depend on the mask -> rebuild them
+                r = 1.6 * tr.R
+                do_learn([tr.pos[0] - r, tr.pos[1] - r, 2 * r, 2 * r], frame, gray, t)
         elif k == ord("s") and tr.excl_user is not None:
             cv2.imwrite("mask.png", tr.excl_user)
             msg, msg_col = "mask saved to mask.png", (0, 255, 0)
@@ -351,6 +367,8 @@ def main():
             dirty, state, res = True, "SETUP", None
             hint = f" robot should now be ~{2 * tr.R * old / scale.um_per_px:.0f}px across" if hasattr(tr, "R") else ""
             msg, msg_col = f"magnification -> {scale.key}x ({scale.um_per_px:.3f} um/px);{hint}. Redo mask [K], pick robot [R]", (0, 165, 255)
+        elif k == ord("d") and tr.valid:
+            tr.diagnose(gray)
 
     fcsv.close()
     src.release()
